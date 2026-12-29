@@ -3,19 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Che — Adaptable Level-Up Sheet</title>
+<title>Che — Character HUD (Level 13–30)</title>
 <style>
   :root {
-    --bg: #111215;
-    --card: #1b1d22;
-    --card-alt: #23262e;
-    --border: #383c47;
-    --gold: #eab308;
-    --gold-dim: rgba(234, 179, 8, 0.16);
-    --emerald: #10b981;
-    --crimson: #f43f5e;
-    --text: #f3f4f6;
-    --muted: #9ca3af;
+    --bg: #111215; --card: #1b1d22; --card-alt: #23262e; --border: #383c47;
+    --gold: #eab308; --gold-dim: rgba(234, 179, 8, 0.16);
+    --emerald: #10b981; --crimson: #f43f5e; --text: #f3f4f6; --muted: #9ca3af;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -24,17 +17,23 @@
     padding-bottom: 72px; font-size: 14px;
   }
   .top-bar {
-    position: sticky; top: 0; z-index: 50;
-    background: #16181d; border-bottom: 1px solid var(--border);
-    padding: 9px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    position: sticky; top: 0; z-index: 50; background: #16181d;
+    border-bottom: 1px solid var(--border); padding: 9px 12px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
   .char-title { font-weight: 800; font-size: 14px; color: var(--gold); letter-spacing: 0.3px; }
   .char-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
   .dawn-btn {
     background: #272a33; color: var(--text); border: 1px solid var(--gold);
-    border-radius: 8px; padding: 7px 10px; font-weight: 700; font-size: 11.5px; cursor: pointer; white-space: nowrap;
+    border-radius: 8px; padding: 7px 10px; font-weight: 700; font-size: 11.5px; cursor: pointer;
   }
-  .dawn-btn.active { background: var(--gold); color: #111215; box-shadow: 0 0 12px rgba(234, 179, 8, 0.45); }
+  .dawn-btn.active { background: var(--gold); color: #111215; }
+  .alert-banner {
+    display: none; background: #4c0519; border-bottom: 1.5px solid var(--crimson);
+    color: #ffe4e6; padding: 8px 12px; font-size: 12px; font-weight: 800;
+    justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .alert-banner.show { display: flex; }
   .nav-bar {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
     background: #16181d; border-top: 1px solid var(--border);
@@ -73,13 +72,16 @@
   }
   .combat-label { font-size: 11px; color: var(--muted); font-weight: 700; }
   .combat-val { font-size: 13.5px; font-weight: 800; text-align: right; }
-  .toggle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .buff-chip {
-    background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px 9px;
-    font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: left; cursor: pointer;
-    display: flex; justify-content: space-between; align-items: center;
+  .round-bar {
+    background: var(--card-alt); border: 1px solid var(--gold); border-radius: 8px;
+    padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
   }
-  .buff-chip.on { border-color: var(--emerald); background: rgba(16, 185, 129, 0.15); color: #d1fae5; }
+  .timer-pill {
+    background: rgba(16, 185, 129, 0.14); border: 1px solid var(--emerald); color: #d1fae5;
+    border-radius: 6px; padding: 5px 8px; font-size: 11.5px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
+  }
+  .timer-pill.ally { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); color: #e0f2fe; }
   .turn-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
   .t-box {
     aspect-ratio: 1; border: 1px solid var(--gold); border-radius: 4px; background: var(--card-alt);
@@ -87,54 +89,69 @@
   }
   .t-box.spent { background: var(--gold); color: #111; font-weight: 800; }
   .t-box.dawn-locked { background: #5c4514; border-color: #8a6614; color: #f5e6ab; }
-  .spell-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); gap: 8px; }
-  .spell-row:last-child { border-bottom: none; }
-  .spell-name { font-size: 13px; font-weight: 600; }
-  .spell-tag { font-size: 10px; color: var(--gold); font-weight: 700; margin-left: 4px; }
+  .dom-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px; }
+  .dom-btn {
+    background: var(--card-alt); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 6px; padding: 6px 4px; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center;
+  }
+  .dom-btn.active { border-color: var(--gold); background: var(--gold-dim); color: var(--gold); }
+  .spell-item { border-bottom: 1px solid var(--border); padding: 7px 0; }
+  .spell-item:last-child { border-bottom: none; }
+  .spell-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .spell-info { cursor: pointer; flex: 1; }
+  .spell-name { font-size: 13px; font-weight: 700; }
+  .spell-tag { font-size: 10px; color: var(--gold); font-weight: 700; }
+  .cast-prompt {
+    display: none; margin-top: 6px; background: #16181d; border: 1px solid var(--gold);
+    border-radius: 6px; padding: 6px 8px; justify-content: space-between; align-items: center; gap: 6px;
+  }
+  .cast-prompt.open { display: flex; }
+  .drill-box {
+    display: none; margin-top: 6px; background: var(--card-alt); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 9px; font-size: 11.5px; line-height: 1.38; color: #e5e7eb;
+  }
+  .drill-box.open { display: block; }
+  .drill-meta { font-size: 10.5px; font-weight: 700; color: var(--gold); margin-bottom: 3px; }
   .slot-boxes { display: flex; gap: 5px; align-items: center; }
   .s-box { width: 25px; height: 25px; border: 1.5px solid var(--gold); border-radius: 6px; background: var(--card-alt); cursor: pointer; }
   .s-box.used { background: var(--gold); }
   .del-btn { background: none; border: none; color: var(--crimson); font-weight: 800; font-size: 14px; cursor: pointer; padding: 2px 6px; }
   .hand-card { background: #181510; border: 1.5px solid var(--gold); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; }
-  .hand-card.relic { background: #240d14; border-color: var(--crimson); }
+  .hand-card.expended { opacity: 0.55; border-color: var(--border); background: var(--card-alt); }
   .hand-card.stance { background: #0d2118; border-color: var(--emerald); }
-  .hc-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 13px; margin-bottom: 3px; }
-  .hc-body { font-size: 12px; color: #e5e7eb; line-height: 1.35; }
-  .action-btn { background: var(--gold); color: #111; border: none; border-radius: 6px; padding: 6px 10px; font-weight: 800; font-size: 11.5px; cursor: pointer; }
+  .hand-card.relic { background: #240d14; border-color: var(--crimson); }
+  .hc-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 13px; gap: 6px; }
+  .hc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .action-btn { background: var(--gold); color: #111; border: none; border-radius: 6px; padding: 6px 9px; font-weight: 800; font-size: 11px; cursor: pointer; }
   .action-btn.sec { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
+  .action-btn.em { background: var(--emerald); color: #111; }
+
   .skill-item { border-bottom: 1px solid var(--border); padding: 8px 0; }
   .skill-item:last-child { border-bottom: none; }
   .skill-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 2px 0; }
   .skill-title { font-weight: 700; font-size: 13px; }
   .skill-stat { font-size: 11px; color: var(--muted); margin-left: 5px; }
   .skill-badge { background: var(--gold-dim); border: 1px solid var(--gold); color: var(--gold); font-weight: 800; padding: 3px 9px; border-radius: 6px; font-size: 13px; }
-  .skill-detail { display: none; margin-top: 8px; background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 12px; }
-  .skill-detail.open { display: block; }
   .edit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
   .edit-field label { display: block; font-size: 10px; color: var(--muted); }
   .edit-field input, .form-input, .form-select {
     width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-    border-radius: 5px; padding: 6px; font-size: 12.5px; font-weight: 600;
+    border-radius: 5px; padding: 6px; font-size: 12px; font-weight: 600;
   }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
-  .relic-row { padding: 8px 0; border-bottom: 1px solid var(--border); }
-  .relic-row:last-child { border-bottom: none; }
-  .relic-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .relic-name { font-weight: 800; font-size: 13px; color: var(--gold); }
-  .relic-slot { font-size: 10px; color: var(--muted); text-transform: uppercase; }
-  .relic-mech { font-size: 12px; color: #e5e7eb; margin-top: 3px; line-height: 1.35; }
-  .charge-dots { display: flex; gap: 5px; margin-top: 6px; align-items: center; }
-  .c-dot { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--emerald); background: var(--card-alt); cursor: pointer; }
+  .slot-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 7px; }
+  .slot-card.unattuned { border-color: var(--crimson); background: rgba(244, 63, 94, 0.08); }
+  .slot-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; cursor: pointer; }
+  .slot-lbl { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+  .slot-eq { font-size: 13px; font-weight: 800; color: var(--gold); margin-top: 1px; }
+  .slot-eq.off { color: var(--muted); font-style: italic; }
+  .slot-mech { font-size: 11.5px; color: #e5e7eb; margin-top: 4px; line-height: 1.35; }
+  .charge-dots { display: flex; gap: 5px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+  .c-dot { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--emerald); background: var(--bg); cursor: pointer; }
   .c-dot.used { background: var(--emerald); }
-  .milestone-pill {
-    background: var(--card-alt); border-left: 3px solid var(--emerald);
-    padding: 6px 8px; border-radius: 5px; font-size: 12px; margin-bottom: 5px;
-  }
+  .milestone-pill { background: var(--card-alt); border-left: 3px solid var(--emerald); padding: 6px 8px; border-radius: 5px; font-size: 12px; margin-bottom: 5px; }
   .milestone-pill.locked { border-left-color: var(--border); color: var(--muted); }
-  textarea.backup-box {
-    width: 100%; height: 70px; background: var(--bg); color: var(--text);
-    border: 1px solid var(--border); border-radius: 6px; padding: 6px; font-size: 11px; font-family: monospace;
-  }
+  textarea.backup-box { width: 100%; height: 70px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px; font-size: 11px; font-family: monospace; }
 </style>
 </head>
 <body>
@@ -145,14 +162,32 @@
   </div>
   <button class="dawn-btn" id="dawn-toggle" onclick="toggleDawn()">☀️ Dawn Ritual: OFF</button>
 </div>
+<div class="alert-banner" id="alert-banner">
+  <span id="alert-text">⚠️ Spell Expired</span>
+  <button class="mini-btn" onclick="dismissAlert()">Dismiss</button>
+</div>
 
 <!-- TAB 1: COMBAT & STATS -->
 <div class="tab-page active" id="tab-combat">
   <div class="panel">
-    <div class="panel-header">
-      <span>Hit Points &amp; Buffer</span>
-      <span id="fh-badge" style="color:var(--muted);">No Fast Healing</span>
+    <div class="panel-header"><span>Combat Round &amp; Swift Actions</span></div>
+    <div class="round-bar">
+      <div>
+        <div style="font-size:15px;font-weight:800;color:var(--gold);" id="round-lbl">Out of Combat</div>
+        <div style="font-size:11px;color:var(--muted);" id="swift-lbl">Swift Actions: 1</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="action-btn em" onclick="beginCombat()">⚔️ Begin Combat</button>
+        <button class="action-btn" onclick="nextRound()">+1 Round</button>
+        <button class="action-btn sec" onclick="endCombat()">End</button>
+        <button class="action-btn" id="impetus-btn" style="display:none;background:#a855f7;color:#fff;" onclick="useDivineImpetus()">⚡ Impetus (-1T)</button>
+      </div>
     </div>
+    <div id="active-timers" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span>Hit Points &amp; Steely Resolve</span><span id="fh-badge" style="color:var(--muted);">No Fast Healing</span></div>
     <div class="hp-row">
       <div class="counter-box">
         <div class="stat-name">HP (MAX <span id="max-hp-lbl">193</span>)</div>
@@ -184,27 +219,14 @@
 
   <div class="panel">
     <div class="panel-header"><span>Offense, Defense &amp; Saves</span></div>
-    <div class="combat-line"><span class="combat-label">Full Attack (+2 Ghost-Touch Club)</span><span class="combat-val" id="atk-val">+17 / +12</span></div>
+    <div class="combat-line"><span class="combat-label">Full Attack (+2 Ghost-Touch Club)</span><span class="combat-val" id="atk-val">+13 / +8</span></div>
     <div class="combat-line"><span class="combat-label">Damage (1H / 2H)</span><span class="combat-val" id="dmg-val">1d12+7 / 1d12+9</span></div>
     <div class="combat-line"><span class="combat-label">Armor Class (Normal / Touch / FF)</span><span class="combat-val" id="ac-val">44 / 16 / 39</span></div>
     <div class="combat-line"><span class="combat-label">Saves (Fort / Ref / Will)</span><span class="combat-val" id="save-val">+23 / +20 / +24</span></div>
     <div class="combat-line"><span class="combat-label">Initiative / AoOs / Speed</span><span class="combat-val" id="misc-val">+31 • 12 AoOs • 30 ft</span></div>
   </div>
-
-  <div class="panel">
-    <div class="panel-header"><span>Combat &amp; Level 14+ Buff Toggles</span></div>
-    <div class="toggle-grid">
-      <button class="buff-chip" id="buf-rm" onclick="toggleBuff('rm')"><span>Righteous Might</span><span>Size L</span></button>
-      <button class="buff-chip" id="buf-ws" onclick="toggleBuff('ws')"><span>Wraithstrike</span><span>Touch</span></button>
-      <button class="buff-chip" id="buf-ls" onclick="toggleBuff('ls')"><span>Longstrider</span><span>+10 ft</span></button>
-      <button class="buff-chip" id="buf-sof" onclick="toggleBuff('sof')"><span>Ext. Shield of Faith</span><span>+3 AC</span></button>
-      <button class="buff-chip" id="buf-conv" onclick="toggleBuff('conv')"><span>Conviction</span><span>+3 Save</span></button>
-      <button class="buff-chip" id="buf-haste" onclick="toggleBuff('haste')"><span>Haste / Urgency</span><span>+20 ft</span></button>
-      <button class="buff-chip" id="buf-aotd" onclick="toggleBuff('aotd')" style="display:none;"><span>Aspect of Deity (P)</span><span>Fly 60</span></button>
-      <button class="buff-chip" id="buf-hf" onclick="toggleBuff('hf')" style="display:none;"><span>Heroes' Feast</span><span>+1 Atk/Will</span></button>
-    </div>
-  </div>
 </div>
+
 <!-- TAB 2: SPELLS & TURNS -->
 <div class="tab-page" id="tab-spells">
   <div class="panel">
@@ -216,8 +238,18 @@
   </div>
 
   <div class="panel">
+    <div class="panel-header"><span>Active Secondary Domain (Substitute Domain)</span></div>
+    <div class="dom-tabs">
+      <button class="dom-btn active" id="dom-luck" onclick="setDomain('luck')">Luck (Default)</button>
+      <button class="dom-btn" id="dom-spell" onclick="setDomain('spell')">Spell (Anyspell)</button>
+      <button class="dom-btn" id="dom-fate" onclick="setDomain('fate')">Fate (Uncanny)</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);" id="dom-power-lbl">Domain Power: 1/day reroll any single die roll before success/failure is declared.</div>
+  </div>
+
+  <div class="panel">
     <div class="panel-header">
-      <span>Prepared Spells (DC 16 + Spell Lvl)</span>
+      <span>Prepared Spells (Tap Name for Rules)</span>
       <div style="display:flex;gap:5px;">
         <button class="action-btn sec" onclick="restoreDefaultSpells()">Restore Defaults</button>
         <button class="action-btn sec" onclick="resetSpells()">Reset Slots</button>
@@ -226,90 +258,103 @@
     <div id="spell-list"></div>
     <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
       <div class="form-row">
-        <input class="form-input" id="new-sp-name" placeholder="Spell name (e.g. Greater Anyspell)">
+        <input class="form-input" id="new-sp-name" placeholder="Spell name">
         <select class="form-select" id="new-sp-lvl">
-          <option value="1st (DC 17)">1st (DC 17)</option>
-          <option value="2nd (DC 18)">2nd (DC 18)</option>
-          <option value="3rd (DC 19)">3rd (DC 19)</option>
-          <option value="4th (DC 20)">4th (DC 20)</option>
-          <option value="5th (DC 21)">5th (DC 21)</option>
-          <option value="6th (DC 22)">6th (DC 22)</option>
-          <option value="7th (DC 23)">7th (DC 23)</option>
-          <option value="8th (DC 24)">8th (DC 24)</option>
+          <option value="1st (DC 17)">1st (DC 17)</option><option value="2nd (DC 18)">2nd (DC 18)</option>
+          <option value="3rd (DC 19)">3rd (DC 19)</option><option value="4th (DC 20)">4th (DC 20)</option>
+          <option value="5th (DC 21)">5th (DC 21)</option><option value="6th (DC 22)">6th (DC 22)</option>
+          <option value="7th (DC 23)">7th (DC 23)</option><option value="8th (DC 24)">8th (DC 24)</option>
           <option value="9th (DC 25)">9th (DC 25)</option>
         </select>
       </div>
       <div style="display:flex;gap:6px;align-items:center;">
-        <input class="form-input" id="new-sp-slots" type="number" value="1" min="1" max="6" style="width:70px;">
+        <input class="form-input" id="new-sp-slots" type="number" value="1" min="1" max="6" style="width:65px;">
         <label style="font-size:11px;color:var(--muted);"><input type="checkbox" id="new-sp-dawn"> Dawn Persist</label>
         <button class="action-btn" style="margin-left:auto;" onclick="addSpell()">+ Add Spell</button>
       </div>
     </div>
   </div>
 </div>
-
 <!-- TAB 3: CARDS & SKILLS -->
 <div class="tab-page" id="tab-cards">
   <div class="panel">
     <div class="panel-header">
       <span>Crusader Draw Deck (<span id="deck-count">5</span> Left)</span>
-      <div style="display:flex;gap:6px;">
-        <button class="action-btn" onclick="drawManeuver()">Draw 1</button>
-        <button class="action-btn sec" onclick="resetDeck()">Shuffle (Draw 2)</button>
+      <div style="display:flex;gap:5px;">
+        <button class="action-btn em" onclick="beginCombat()">Begin</button>
+        <button class="action-btn" onclick="nextRound()">+1 Rd</button>
+        <button class="action-btn sec" onclick="endCombat()">End</button>
       </div>
     </div>
     <div id="hand-list"></div>
-    <div class="hand-card stance">
+    <div id="hand-list"></div>
+    <div id="item-maneuver-list"></div>
+    <div class="hand-card stance" onclick="toggleDrill('stance-drill')" style="cursor:pointer;">
       <div class="hc-top"><span>Active Stance: Thicket of Blades</span><span>Lvl 13+</span></div>
-      <div class="hc-body">5-ft steps &amp; Withdraw actions within reach provoke AoOs (12 AoOs/rd at +2 hit).</div>
-    </div>
-    <div class="hand-card relic">
-      <div class="hc-top"><span>White Raven Tactics (Loyalty of Cai-She)</span><span>1/Enc • Swift</span></div>
-      <div class="hc-body">Ally within 10 ft acts immediately at Che's Init -1.</div>
-    </div>
-    <div class="hand-card relic">
-      <div class="hc-top"><span>Order Forged from Chaos (Cai-She's Authority)</span><span>1/Enc • Std</span></div>
-      <div class="hc-body">All allies within 30 ft immediately take a free Move Action.</div>
+      <div class="hc-sub">Devoted Spirit Stance • Tap for full rules</div>
+      <div class="drill-box" id="stance-drill">
+        <div class="drill-meta">Initiation: Swift Action • Range: Personal • Duration: Stance</div>
+        Any opponent you threaten provokes an Attack of Opportunity whenever they take any movement action, including 5-ft steps and Withdraw actions. Pairs with Combat Reflexes (12 AoOs/rd) and Retribution of Cai-She (+2 AoO hit).
+      </div>
     </div>
   </div>
 
   <div class="panel">
-    <div class="panel-header"><span>Homebrew Skills (Tap to Drill Down &amp; Edit)</span></div>
+    <div class="panel-header">
+      <span>Skills (Unassigned Pts: <span id="unassigned-pts" style="color:var(--emerald);">0</span>)</span>
+      <div style="display:flex;gap:4px;">
+        <button class="mini-btn" onclick="adjSkillPool(-1)">-1</button>
+        <button class="mini-btn" onclick="adjSkillPool(1)">+1</button>
+      </div>
+    </div>
     <div id="skill-list"></div>
+    <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
+      <div class="form-row">
+        <input class="form-input" id="new-sk-name" placeholder="New skill (e.g. Profession: Brewer)">
+        <select class="form-select" id="new-sk-stat">
+          <option value="INT">INT</option><option value="WIS">WIS</option><option value="CHA">CHA</option>
+          <option value="DEX">DEX</option><option value="STR">STR</option><option value="CON">CON</option>
+        </select>
+      </div>
+      <button class="action-btn" style="width:100%;" onclick="addSkill()">+ Add New Skill (0 Ranks)</button>
+    </div>
   </div>
 </div>
 
-<!-- TAB 4: NAMED RELICS -->
+<!-- TAB 4: EQUIPMENT & SLOTS -->
 <div class="tab-page" id="tab-relics">
   <div class="panel">
     <div class="panel-header">
-      <span>Named Relics &amp; Daily Charges</span>
+      <span>Equipped Body Slots (Tap to Swap / Attune)</span>
       <button class="action-btn sec" onclick="resetCharges()">Reset Charges</button>
     </div>
-    <div id="relic-list"></div>
+    <div id="slot-list"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header"><span>Held / Carried Gear &amp; Components</span></div>
+    <div id="held-list"></div>
     <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
       <div class="form-row">
-        <input class="form-input" id="new-rel-name" placeholder="New Relic Name">
-        <input class="form-input" id="new-rel-slot" placeholder="Slot (e.g. Slotless)">
+        <input class="form-input" id="new-held-name" placeholder="New Held Item / Component">
+        <input class="form-input" id="new-held-charges" type="number" value="0" min="0" max="10" placeholder="Charges/Day">
       </div>
-      <input class="form-input" id="new-rel-mech" placeholder="Mechanical effects..." style="margin-bottom:6px;">
-      <div style="display:flex;gap:6px;align-items:center;">
-        <span style="font-size:11px;color:var(--muted);">Charges/Day:</span>
-        <input class="form-input" id="new-rel-chg" type="number" value="0" min="0" max="10" style="width:65px;">
-        <button class="action-btn" style="margin-left:auto;" onclick="addRelic()">+ Add Relic</button>
+      <div style="display:flex;gap:6px;">
+        <input class="form-input" id="new-held-mech" placeholder="Mechanical effect or quantity...">
+        <button class="action-btn" onclick="addHeld()">+ Add</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- TAB 5: LEVEL-UP & PROGRESSION ENGINE -->
+<!-- TAB 5: LEVEL-UP (LVL 13 -> 30) & BACKUP -->
 <div class="tab-page" id="tab-level">
   <div class="panel">
-    <div class="panel-header"><span>Character Level &amp; RKV Progression</span></div>
+    <div class="panel-header"><span>Level 13 &rarr; 30 Progression (RKV 10 &rarr; Cleric 15)</span></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <div>
-        <div style="font-size:16px;font-weight:800;color:var(--gold);" id="lvl-display">Level 13 (RKV 1)</div>
-        <div style="font-size:11px;color:var(--muted);" id="lvl-sub">BAB +9/+4 • Base CL 11 • IL 7</div>
+        <div style="font-size:15px;font-weight:800;color:var(--gold);" id="lvl-display">Level 13 (RKV 1)</div>
+        <div style="font-size:11px;color:var(--muted);" id="lvl-sub">BAB +9 • Base CL 11 • IL 7</div>
       </div>
       <div style="display:flex;gap:8px;">
         <button class="action-btn sec" onclick="stepLevel(-1)">Lvl -1</button>
@@ -320,32 +365,19 @@
   </div>
 
   <div class="panel">
-    <div class="panel-header"><span>Base Ability Scores (Before Buffs) &amp; Feats</span></div>
+    <div class="panel-header"><span>Base Ability Scores (+1 CHA Every 4 Lvls) &amp; Feats</span></div>
     <div class="edit-grid" id="base-stat-inputs" style="margin-bottom:10px;"></div>
     <div style="font-size:11px;font-weight:800;color:var(--gold);margin-bottom:4px;">FEATS &amp; NOTES</div>
     <div id="feat-list" style="margin-bottom:6px;"></div>
     <div style="display:flex;gap:6px;">
-      <input class="form-input" id="new-feat" placeholder="Add new feat (e.g. Lvl 15: Quicken Spell)">
+      <input class="form-input" id="new-feat" placeholder="Add feat (e.g. Lvl 15: Quicken Spell)">
       <button class="action-btn" onclick="addFeat()">+ Add</button>
     </div>
   </div>
 
   <div class="panel">
-    <div class="panel-header"><span>Maneuver Draw-Deck Editor</span></div>
-    <div id="maneuver-editor" style="margin-bottom:6px;"></div>
-    <div class="form-row">
-      <input class="form-input" id="new-man-name" placeholder="Maneuver Name">
-      <input class="form-input" id="new-man-type" placeholder="Type (e.g. Std Strike)">
-    </div>
-    <div style="display:flex;gap:6px;">
-      <input class="form-input" id="new-man-desc" placeholder="Effect description...">
-      <button class="action-btn" onclick="addManeuver()">+ Add</button>
-    </div>
-  </div>
-
-  <div class="panel">
     <div class="panel-header"><span>1-Click Save Backup (PC &harr; Phone Transfer)</span></div>
-    <textarea class="backup-box" id="backup-code" placeholder="Tap Export Save to generate code, or paste code here and tap Import..."></textarea>
+    <textarea class="backup-box" id="backup-code" placeholder="Tap Export Save to copy code, or paste code and tap Import..."></textarea>
     <div style="display:flex;gap:6px;margin-top:6px;">
       <button class="action-btn" onclick="exportSave()">Export Save</button>
       <button class="action-btn sec" onclick="importSave()">Import Save</button>
@@ -358,7 +390,7 @@
   <button class="nav-btn active" onclick="switchTab('combat', this)"><span class="nav-icon">⚔️</span>Combat</button>
   <button class="nav-btn" onclick="switchTab('spells', this)"><span class="nav-icon">✨</span>Spells</button>
   <button class="nav-btn" onclick="switchTab('cards', this)"><span class="nav-icon">📜</span>Deck/Skills</button>
-  <button class="nav-btn" onclick="switchTab('relics', this)"><span class="nav-icon">👑</span>Relics</button>
+  <button class="nav-btn" onclick="switchTab('relics', this)"><span class="nav-icon">👑</span>Gear</button>
   <button class="nav-btn" onclick="switchTab('level', this)"><span class="nav-icon">📈</span>Level Up</button>
 </nav>
 <script>
@@ -382,59 +414,212 @@
   ];
 
   const DEFAULT_SPELLS = [
-    { lvl: "0th (DC 16)", name: "Detect Magic", slots: 2 },
-    { lvl: "0th (DC 16)", name: "Light", slots: 2 },
-    { lvl: "0th (DC 16)", name: "Guidance / Mending", slots: 2 },
-    { lvl: "1st (DC 17)", name: "Divine Favor (P)", slots: 1, dawn: true },
-    { lvl: "1st (DC 17)", name: "Conviction", slots: 2 },
-    { lvl: "1st (DC 17)", name: "Shield of Faith", slots: 2 },
-    { lvl: "1st (DC 17)", name: "Remove Fear", slots: 1 },
-    { lvl: "1st Domain", name: "Longstrider", slots: 1 },
-    { lvl: "2nd (DC 18)", name: "Close Wounds (Immed)", slots: 2 },
-    { lvl: "2nd (DC 18)", name: "Ext. Shield of Faith", slots: 2 },
-    { lvl: "2nd (DC 18)", name: "Substitute Domain", slots: 1 },
-    { lvl: "2nd (DC 18)", name: "Silence / Aid", slots: 1 },
-    { lvl: "2nd Domain", name: "Locate Object", slots: 1 },
-    { lvl: "3rd (DC 19)", name: "Mass Lesser Vigor (P)", slots: 1, dawn: true },
-    { lvl: "3rd (DC 19)", name: "Ext. Shield Other", slots: 2 },
-    { lvl: "3rd (DC 19)", name: "Prayer", slots: 1 },
-    { lvl: "3rd Domain", name: "Fly", slots: 1 },
-    { lvl: "4th (DC 20)", name: "Recitation (P)", slots: 1, dawn: true },
-    { lvl: "4th (DC 20)", name: "Blessing of Righteous (P)", slots: 1, dawn: true },
-    { lvl: "4th (DC 20)", name: "Divine Power (P)", slots: 1, dawn: true },
-    { lvl: "4th (DC 20)", name: "Panacea", slots: 1 },
-    { lvl: "4th Domain", name: "Dimension Door", slots: 1 },
-    { lvl: "5th (DC 21)", name: "Righteous Wrath (P)", slots: 1, dawn: true },
-    { lvl: "5th (DC 21)", name: "Surge of Fortune (P)", slots: 1, dawn: true },
-    { lvl: "5th (DC 21)", name: "Revivify (1k Ruby)", slots: 1 },
-    { lvl: "5th Domain", name: "Teleport", slots: 1 },
-    { lvl: "6th (DC 22)", name: "Aspect of the Deity (P)", slots: 1, dawn: true, minLvl: 14 },
-    { lvl: "6th (DC 22)", name: "Heroes' Feast", slots: 1, minLvl: 14 },
-    { lvl: "6th Domain", name: "Gr. Anyspell / Find Path", slots: 1, minLvl: 14 }
+    { lvl: "0th (DC 16)", name: "Detect Magic", slots: 2, meta: "Std • 60 ft • Conc (1 min/lvl)", desc: "Detects magical auras in a 60-ft cone." },
+    { lvl: "0th (DC 16)", name: "Light / Guidance / Mending", slots: 4, meta: "Std • Touch • 10 min/lvl or 1 min", desc: "Light: 20-ft radius. Guidance: +1 competence on 1 roll. Mending: repairs 1d4 HP to object." },
+    { lvl: "1st (DC 17)", name: "Divine Favor (P)", slots: 1, dawn: true, durType: "rds", durVal: 10, buffKey: "df", meta: "Std • Personal • 1 min (25 hr Dawn)", desc: "Grants +3 Luck bonus on weapon attack and damage rolls (CL 9+)." },
+    { lvl: "1st (DC 17)", name: "Conviction", slots: 2, targetable: true, durType: "mins", durPerCL: 10, buffKey: "conv", meta: "Std • Touch • 10 min/lvl • Will neg (harmless)", desc: "Grants +3 Morale bonus on all saving throws (+4 at CL 12+)." },
+    { lvl: "1st (DC 17)", name: "Shield of Faith", slots: 2, targetable: true, durType: "mins", durPerCL: 1, buffKey: "sof", meta: "Std • Touch • 1 min/lvl • Will neg (harmless)", desc: "Grants +3 Deflection bonus to AC (+4 at CL 12+, +5 at CL 18+)." },
+    { lvl: "1st (DC 17)", name: "Remove Fear", slots: 1, targetable: true, durType: "mins", durVal: 10, meta: "Std • Close • 10 min • 1 + 1/4 lvls targets", desc: "Suppresses fear effects and grants +4 Morale bonus vs. fear." },
+    { lvl: "1st Domain", name: "Longstrider (Travel)", slots: 1, durType: "mins", durPerCL: 60, buffKey: "ls", meta: "Std • Personal • 1 hr/lvl", desc: "Increases base land speed by +10 ft (Enhancement bonus)." },
+    { lvl: "2nd (DC 18)", name: "Close Wounds", slots: 2, meta: "Immediate • Close • Instant", desc: "Heals 1d4+5 HP immediately (no AoO); prevents lethal damage if target drops below 0 HP." },
+    { lvl: "2nd (DC 18)", name: "Ext. Shield of Faith", slots: 2, targetable: true, durType: "mins", durPerCL: 20, buffKey: "sof", meta: "Std • Touch • 20 min/lvl", desc: "Extended Shield of Faith: +3 Deflection AC (+4 at CL 12+, +5 at CL 18+) for 20 min/lvl." },
+    { lvl: "2nd (DC 18)", name: "Substitute Domain", slots: 1, meta: "Std • Personal • 1 day/lvl", desc: "Swaps your secondary domain (Luck) to another deity domain (Spell or Fate) for 1 day/lvl." },
+    { lvl: "2nd (DC 18)", name: "Silence / Aid", slots: 1, targetable: true, durType: "mins", durPerCL: 1, meta: "Std • Long or Touch • 1 min/lvl", desc: "Silence: 20-ft radius no sound. Aid: +1 Morale atk/fear + 1d8+CL Temp HP." },
+    { lvl: "2nd Domain", name: "Locate Object (Travel)", slots: 1, meta: "Std • Long • 1 min/lvl", desc: "Senses direction of a well-known or clearly visualized object." }
   ];
+  const MORE_SPELLS = [
+    { lvl: "3rd (DC 19)", name: "Mass Lesser Vigor (P)", slots: 1, dawn: true, meta: "Std • 20 ft • 25 hr Dawn", desc: "Up to 5 allies within 20 ft gain Fast Healing 1." },
+    { lvl: "3rd (DC 19)", name: "Ext. Shield Other", slots: 2, targetable: true, durType: "mins", durPerCL: 120, meta: "Std • Close • 2 hr/lvl", desc: "Target gains +1 Deflection AC & +1 Resistance saves; Che takes half of target's HP damage." },
+    { lvl: "3rd (DC 19)", name: "Prayer", slots: 1, durType: "rds", durPerCL: 1, buffKey: "prayer", meta: "Std • 40-ft burst • 1 rd/lvl (80 ft w/ Widen Rod)", desc: "Allies gain +1 Luck to atk, dmg, saves & skills; enemies suffer -1 penalty." },
+    { lvl: "3rd Domain", name: "Fly (Travel)", slots: 1, targetable: true, durType: "mins", durPerCL: 1, meta: "Std • Touch • 1 min/lvl", desc: "Subject flies at 60 ft speed (good maneuverability)." },
+    { lvl: "4th (DC 20)", name: "Recitation (P)", slots: 1, dawn: true, meta: "Std • 60-ft burst • 25 hr Dawn", desc: "Allies gain +2 Luck (+3 if same deity) to AC, attack rolls, and saving throws." },
+    { lvl: "4th (DC 20)", name: "Blessing of Righteous (P)", slots: 1, dawn: true, meta: "Std • 40-ft burst • 25 hr Dawn", desc: "Allies deal +1d6 Holy damage on all melee/ranged attacks; weapons count as Good-aligned." },
+    { lvl: "4th (DC 20)", name: "Divine Power (P)", slots: 1, dawn: true, meta: "Std • Personal • 25 hr Dawn", desc: "Full BAB (+13/+8/+3 at Lvl 13), +6 Enhancement STR (STR 25 / +10 mod), and +1 Temp HP/CL." },
+    { lvl: "4th (DC 20)", name: "Panacea", slots: 1, meta: "Std • Touch • Instant", desc: "Heals 1d8+CL HP and cures blinded, confused, dazed, dazzled, deafened, diseased, exhausted, fatigued, frightened, nauseated, panicked, paralyzed, poisoned, shaken, and sickened." },
+    { lvl: "4th Domain", name: "Dimension Door (Travel)", slots: 1, meta: "Std • Long • Instant", desc: "Teleports Che and touched allies up to 400 ft + 40 ft/CL." },
+    { lvl: "5th (DC 21)", name: "Righteous Wrath (P)", slots: 1, dawn: true, meta: "Std • 30-ft burst • 25 hr Dawn", desc: "Allies gain +1 extra melee attack at full BAB and +3 Morale bonus on melee attack and damage rolls." },
+    { lvl: "5th (DC 21)", name: "Surge of Fortune (P)", slots: 1, dawn: true, meta: "Std • Personal • 25 hr Dawn", desc: "+2 Luck on attacks, saves, skills & checks. Discharge as Immediate Action before rolling for an automatic Natural 20." },
+    { lvl: "5th (DC 21)", name: "Revivify (1k Ruby)", slots: 1, meta: "Std • Touch • Instant (1,000 gp ruby)", desc: "Restores life to a creature slain within 1 round at -1 HP with zero level or Con loss." },
+    { lvl: "5th Domain", name: "Teleport (Travel)", slots: 1, meta: "Std • Personal/Touch • Instant", desc: "Instantly transports Che and allies up to 100 miles/CL." },
+    { lvl: "6th (DC 22)", name: "Aspect of the Deity (P)", slots: 1, dawn: true, minLvl: 14, meta: "Std • Personal • 25 hr Dawn (Lvl 14+)", desc: "60-ft Fly (good), +4 CHA, +4 CON, +2 INT, Acid/Cold/Elec Resist 10, Darkvision 60 ft." },
+    { lvl: "6th (DC 22)", name: "Heroes' Feast", slots: 1, minLvl: 14, meta: "10 min • 12-hr Feast (Lvl 14+)", desc: "Immune to poison & fear, +1 Morale atk & Will saves, 1d8 + CL/2 Temp HP." },
+    { lvl: "6th Domain", name: "Find the Path (Travel)", slots: 1, minLvl: 14, meta: "3 rds • Touch • 10 min/lvl", desc: "Shows shortest, most direct physical route to a specified destination." }
+  ];
+
+  const DOMAIN_SPELLS = {
+    luck: {
+      power: "Domain Power: 1/day reroll any single die roll before success/failure is declared.",
+      spells: [
+        { lvl: "3rd Sec. Domain", name: "Protection from Energy (Luck)", slots: 1, targetable: true, durType: "mins", durPerCL: 10, meta: "Std • Touch • 10 min/lvl", desc: "Absorbs 12 pts/CL (up to 120) of one chosen energy type." },
+        { lvl: "4th Sec. Domain", name: "Freedom of Movement (Luck)", slots: 1, targetable: true, durType: "mins", durPerCL: 10, meta: "Std • Touch • 10 min/lvl", desc: "Target moves and attacks normally regardless of grapples, paralysis, Web, Solid Fog, or Slow." }
+      ]
+    },
+    spell: {
+      power: "Domain Power: +2 on Concentration & Spellcraft checks. (Swapped via Substitute Domain)",
+      spells: [
+        { lvl: "1st Sec. Domain", name: "Mage Armor (Spell)", slots: 1, targetable: true, durType: "mins", durPerCL: 60, meta: "Std • Touch • 1 hr/lvl", desc: "Grants +4 Armor bonus to AC (applies vs. incorporeal touch attacks)." },
+        { lvl: "2nd Sec. Domain", name: "Silence (Spell)", slots: 1, durType: "rds", durPerCL: 10, meta: "Std • Long • 1 min/lvl (10 rds/lvl)", desc: "20-ft radius emanation blocks all sound, verbal spellcasting, and sonic effects." },
+        {
+          lvl: "3rd Sec. Domain", name: "Anyspell", slots: 1, anyspellKey: "minor",
+          choices: [
+            { label: "Wraithstrike (2nd)", durType: "rds", durVal: 1, buffKey: "ws", meta: "Swift • Personal • 1 rd", desc: "All melee attacks this round resolve as melee touch attacks, ignoring armor, shield, and natural armor bonuses." },
+            { label: "Mirror Image (2nd)", durType: "mins", durPerCL: 1, meta: "Std • Personal • 1 min/lvl", desc: "Creates 1d4 + 1 per 3 CL (max 8) illusory decoys that absorb attacks." },
+            { label: "Glitterdust (2nd)", durType: "rds", durPerCL: 1, meta: "Std • Medium (10-ft rad) • 1 rd/lvl • Will neg", desc: "Blinds creatures in 10-ft burst and outlines invisible creatures (-40 Hide)." },
+            { label: "Heroics (2nd)", targetable: true, durType: "mins", durPerCL: 10, meta: "Std • Touch • 10 min/lvl", desc: "Grants target 1 Fighter bonus feat they qualify for (e.g., Blind-Fight, Cleave, Dodge)." },
+            { label: "Blur (2nd)", targetable: true, durType: "mins", durPerCL: 1, meta: "Std • Touch • 1 min/lvl", desc: "Grants subject 20% concealment miss chance against all attacks." }
+          ]
+        },
+        { lvl: "4th Sec. Domain", name: "Rary's Mnemonic Enhancer (Spell)", slots: 1, meta: "10 min • Personal • Instant", desc: "Prepares up to 3 additional spell levels (0th–3rd) OR retains a spell of up to 3rd level cast within the last round." },
+        { lvl: "5th Sec. Domain", name: "Break Enchantment (Spell)", slots: 1, meta: "1 min • Close • Instant • 1 target/lvl", desc: "Frees targets from enchantments, transmutations, curses, and petrification (1d20 + CL vs. DC 11 + effect CL)." },
+        {
+          lvl: "6th Sec. Domain", name: "Greater Anyspell", slots: 1, minLvl: 14, anyspellKey: "greater",
+          choices: [
+            { label: "Polymorph (4th)", targetable: true, durType: "mins", durPerCL: 1, meta: "Std • Touch • 1 min/lvl", desc: "Transforms willing target into another form (up to 15 HD), gaining physical stats and natural attacks." },
+            { label: "Wall of Force (5th)", durType: "rds", durPerCL: 1, meta: "Std • Close • 1 rd/lvl", desc: "Creates an invisible, indestructible barrier immune to all damage and Dispel Magic." },
+            { label: "Mass Fly (3rd)", durType: "mins", durPerCL: 10, meta: "Std • Close (1 ally/lvl) • 10 min/lvl", desc: "Grants 60-ft fly speed (good maneuverability) to up to 1 ally per Caster Level." },
+            { label: "Greater Invisibility (4th)", targetable: true, durType: "rds", durPerCL: 1, meta: "Std • Personal/Touch • 1 rd/lvl", desc: "Subject remains invisible even while attacking or casting spells (50% total concealment)." },
+            { label: "Overland Flight (5th)", durType: "mins", durPerCL: 60, meta: "Std • Personal • 1 hr/lvl", desc: "Grants 40-ft fly speed (average) for 1 hr/lvl for long-distance travel." }
+          ]
+        }
+      ]
+    },
+
+  };
 
   const DEFAULT_MANEUVERS = [
-    { id: "wrt", name: "White Raven Tactics (Deck)", type: "Swift • 10 ft", desc: "Ally acts immediately at Che's Init -1." },
-    { id: "surge", name: "Divine Surge", type: "Std Strike", desc: "Single melee hit deals +8d8 bonus damage." },
-    { id: "rev", name: "Revitalizing Strike", type: "Std Strike", desc: "Melee hit heals Che or ally in 30 ft for 3d6+IL HP." },
-    { id: "sb", name: "Shield Block", type: "Immed Counter", desc: "Grant adjacent ally +4 Shield AC vs incoming attack." },
-    { id: "ts", name: "Tactical Strike", type: "Std Strike", desc: "+2d6 dmg; adjacent allies take free 5-ft step." }
+    { id: "wrt", name: "White Raven Tactics (Deck)", type: "Swift • 10 ft", meta: "Initiation: Swift Action • Range: 10 ft • Duration: Instant", desc: "Choose 1 ally within 10 ft. Their Initiative immediately becomes Che's Initiative - 1, granting them a complete extra turn right after Che finishes. Cannot target yourself." },
+    { id: "surge", name: "Divine Surge", type: "Std Strike", meta: "Initiation: Standard Action • Range: Melee • Duration: Instant", desc: "Make a single melee attack. If it hits, deal an extra +8d8 bonus damage in addition to weapon, STR, Morale, Luck, and +1d6 Holy damage." },
+    { id: "rev", name: "Revitalizing Strike", type: "Std Strike", meta: "Initiation: Standard Action • Range: Melee / 30 ft • Duration: Instant", desc: "Make a single melee attack. If it hits a foe with an opposing alignment, Che or 1 ally within 30 ft immediately heals 3d6 + IL HP." },
+    { id: "sb", name: "Shield Block", type: "Immed Counter", meta: "Initiation: Immediate Action • Range: Adjacent • Duration: Instant", desc: "When an adjacent ally is attacked, grant them a +4 Shield bonus to AC (plus your shield's enhancement bonus) against that attack." },
+    { id: "ts", name: "Tactical Strike", type: "Std Strike", meta: "Initiation: Standard Action • Range: Melee • Duration: Instant", desc: "Make a melee attack dealing +2d6 extra damage. Every ally adjacent to you or the target may immediately take a free 5-ft step without provoking AoOs." }
+  ];
+  const SLOT_DEFS = [
+    {
+      id: "banner", label: "Back Standard (Slotless — Epic)", defaultIdx: 0,
+      options: [
+        { name: "War Standard of Cai-She (UNATTUNED)", unattuned: true, mech: "Requires Epic attunement before aura effects activate.", charges: 0 },
+        { name: "War Standard of Cai-She (Attuned: Motivate Attack)", majorAtk: 4, mech: "30 ft: continuous Freedom of Movement + Fear/Mind-Control immunity. 120 ft: +4 Circumstance to all melee attack rolls.", charges: 0 },
+        { name: "War Standard of Cai-She (Attuned: Motivate Urgency)", majorSpd: 20, mech: "30 ft: continuous Freedom of Movement + Fear/Mind-Control immunity. 120 ft: +20 ft Circumstance bonus to land speed.", charges: 0 }
+      ]
+    },
+    {
+      id: "head", label: "Head / Crown", defaultIdx: 0,
+      options: [
+        { name: "Cai-She's Authority", bicorne: true, mech: "120 ft Motivate Dex; +5 untyped Cha checks; +2 Morale ranged/saves/skills (100 ft); 1/enc Order Forged from Chaos; at-will Disguise Self; 3 chg/day Swift cast (up to 4th lvl).", charges: 3 },
+        { name: "Unequipped", mech: "No Head item equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "face", label: "Face / Brow", defaultIdx: 0,
+      options: [
+        { name: "Cai-She's Reassurance", spot: 2, mech: "+2 Spot; 1/day Immed negate stun/daze/confuse; 3 chg/day Darkvision (1), See Invis (2), True Seeing (3).", charges: 4 },
+        { name: "Third Eye Freedom", mech: "1/day Swift Action Freedom of Movement for 10 minutes.", charges: 1 },
+        { name: "Unequipped", mech: "No Brow item equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "earR", label: "Right Ear", defaultIdx: 0,
+      options: [
+        { name: "Earring of Pale Green Prism", compAll: 1, mech: "+1 Competence on all attacks, saves, skills, and ability checks.", charges: 0 },
+        { name: "Unequipped", mech: "No Right Ear item equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "earL", label: "Left Ear", defaultIdx: 0,
+      options: [
+        { name: "Whisper of the Divine", insightAC: 1, bonusCL: 1, mech: "+1 Insight AC (Normal, Touch, Flat-Footed) and +1 Caster Level.", charges: 0 },
+        { name: "Unequipped", mech: "No Left Ear item equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "neck", label: "Throat / Neck", defaultIdx: 0,
+      options: [
+        { name: "Ritual Beads of Devotion", natAC: 5, mech: "+5 Enhancement Natural Armor; gas/underwater immune; 1/day Bead of Karma (+4 CL 10m), Bead of Healing, Bead of Smiting, 1/day Swift tumble-free move.", charges: 4 },
+        { name: "Unequipped", mech: "No Throat item equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "cloak", label: "Shoulders / Cloak", defaultIdx: 0,
+      options: [
+        { name: "Bodiless Soul of Cai-She", cha: 6, mech: "+6 Enhancement CHA; 20% permanent concealment miss chance; 1/day reroll any d20; 3/day Immed concealment + 10-ft blink.", charges: 4 },
+        { name: "Unequipped", mech: "No Cloak item equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "armor", label: "Body / Armor", defaultIdx: 0,
+      options: [
+        { name: "+5 Mithral Breastplate", armorAC: 10, mech: "+10 Armor AC (Max Dex +5, 0 ACP, Light armor).", charges: 0 },
+        { name: "Unequipped", mech: "No Armor equipped (uncaps DEX to AC).", charges: 0 }
+      ]
+    },
+    {
+      id: "torso", label: "Torso / Chest", defaultIdx: 0,
+      options: [
+        { name: "Embrace of Cai-She", resSave: 5, conc: 5, mech: "+5 Resistance on all saving throws; +5 Competence on Concentration checks.", charges: 0 },
+        { name: "Unequipped", mech: "No Torso item equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "arms", label: "Arms / Wrists", defaultIdx: 0,
+      options: [
+        { name: "Retribution of Cai-She", mech: "+2 Competence AoO attack rolls; 2/day Free extra AoO; 2/day Immed free melee attack when missed.", charges: 4 },
+        { name: "Bracers of Arcane Freedom", mech: "Ignore somatic components 2/day; +4 grapple escape.", charges: 2 },
+        { name: "Unequipped", mech: "No Arms item equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "hands", label: "Hands / Gloves", defaultIdx: 0,
+      options: [
+        { name: "Touch of the Divine", dex: 6, mech: "+6 Enhancement DEX; Free-Action store/retrieve held item; melee ignores incorporeal miss chance +1d6 dmg.", charges: 0 },
+        { name: "Unequipped", mech: "No Gloves equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "waist", label: "Waist / Belt", defaultIdx: 0,
+      options: [
+        { name: "Belt of Battle", compInit: 2, mech: "+2 Competence Initiative; 3 chg/day Swift extra Move (1), Standard (2), or Full-Round (3) action.", charges: 3 },
+        { name: "Healing Belt", mech: "+2 Heal; 3 chg/day Standard touch heals 2d8 (1), 3d8 (2), or 4d8 (3).", charges: 3 },
+        { name: "Unequipped", mech: "No Belt equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "ringL", label: "Left Ring", defaultIdx: 0,
+      options: [
+        { name: "Loop of the Intangible", mech: "Auto-counters Gr. Dispel Magic + 2nd spell; +4 CL vs dispels (DC 30+); 60-ft spell alert; 1/day Immed counter or redirect spell.", charges: 1 },
+        { name: "Unequipped", mech: "No Left Ring equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "ringR", label: "Right Ring", defaultIdx: 0,
+      options: [
+        { name: "Loop of Devotion", mech: "24/7 Mind-Affecting Immunity; Evasion; 2-hr full rest; automatic Feather Fall.", charges: 0 },
+        { name: "Unequipped", mech: "No Right Ring equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "ringT", label: "Tail Ring", defaultIdx: 0,
+      options: [
+        { name: "Loyalty of Cai-She", tailTurns: 4, chaSkill: 3, mech: "1/enc Swift White Raven Tactics; +4 Turns/day (w/ Tongue Ring); +3 Competence Cha/Turn/Exorcism checks; +1 CL Healing + 3 chg/day Swift +2d6–4d6 heal.", charges: 3 },
+        { name: "Unequipped", mech: "No Tail Ring equipped.", charges: 0 }
+      ]
+    },
+    {
+      id: "feet", label: "Feet / Boots", defaultIdx: 0,
+      options: [
+        { name: "Sandals of the Righteous Path", mech: "Overland travel speed; continuous Pass without Trace; Fatigue/Exhaustion immune; 2/day Swift 10-ft blink.", charges: 2 },
+        { name: "Unequipped", mech: "No Footwear equipped.", charges: 0 }
+      ]
+    }
   ];
 
-  const DEFAULT_RELICS = [
-    { name: "War Standard of Cai-She", slot: "Back Standard (Slotless)", mech: "30 ft: continuous Freedom of Movement + Fear/Mind-Control immunity. 120 ft: +4 Circumstance melee attacks (Motivate Attack) or +20 ft speed.", charges: 0 },
-    { name: "Cai-She's Authority", slot: "Head / Crown", mech: "120 ft Motivate Dex (+19/+23); +5 untyped Cha checks; +2 Morale ranged/saves/skills (100 ft); 1/enc Order Forged from Chaos; at-will Disguise Self; 3 chg/day Swift cast.", charges: 3 },
-    { name: "Cai-She's Reassurance", slot: "Face / Brow", mech: "+2 Spot; 1/day Immed negate stun/daze/confuse; 3 chg/day Darkvision (1), See Invis (2), True Seeing (3).", charges: 4 },
-    { name: "Ritual Beads of Devotion", slot: "Throat / Neck", mech: "+5 Natural Armor; Gas/underwater immune; 1/day Bead of Karma (+4 CL 10m), Bead of Healing, Bead of Smiting, 1/day Swift tumble-free move.", charges: 4 },
-    { name: "Bodiless Soul of Cai-She", slot: "Shoulders / Cloak", mech: "+6 Cha; 20% permanent miss chance; 1/day reroll any d20; 3/day Immed concealment + 10-ft blink.", charges: 4 },
-    { name: "Embrace of Cai-She", slot: "Torso / Chest", mech: "+5 Resistance all saves; +5 Competence Concentration.", charges: 0 },
-    { name: "Retribution of Cai-She", slot: "Arms / Wrists", mech: "+2 AoO attack; 2/day Free extra AoO; 2/day Immed free melee attack when missed.", charges: 4 },
-    { name: "Touch of the Divine", slot: "Hands / Gloves", mech: "+6 Dex; Free-Action store/retrieve held item; melee ignores incorporeal miss chance +1d6 dmg.", charges: 0 },
-    { name: "Loop of the Intangible", slot: "Left Ring", mech: "Auto-counters Gr. Dispel Magic + 2nd spell; +4 CL vs dispels (DC 30+); 60-ft spell alert; 1/day Immed counter or redirect spell.", charges: 1 },
-    { name: "Loop of Devotion", slot: "Right Ring", mech: "24/7 Mind-Affecting Immunity; Evasion; 2-hr rest; Feather Fall.", charges: 0 },
-    { name: "Loyalty of Cai-She", slot: "Tail Ring", mech: "1/enc Swift White Raven Tactics; +4 Turns/day; +3 Cha/Turn/Exorcism checks; +1 CL Healing + 3 chg/day Swift +2d6–4d6 heal.", charges: 3 },
-    { name: "Sandals of the Righteous Path", slot: "Feet / Boots", mech: "Travel speed; Pass without Trace; Fatigue/Exhaustion immune; 2/day Swift 10-ft blink.", charges: 2 },
-    { name: "Belt of Battle & Rods", slot: "Waist / Held", mech: "Belt: +2 Init, 3 chg/day Swift extra Move(1)/Std(2)/Full(3). Quicken Rod (3/day), Extend Rod (3/day), Widen Rod (3/day).", charges: 3 }
+  const DEFAULT_HELD = [
+    { name: "+2 Ghost-Touch Spiked Club", mech: "1d12 bludgeoning/piercing, +2 enhancement, strikes incorporeal & ethereal targets normally.", charges: 0 },
+    { name: "Greater Metamagic Rod of Quicken", mech: "3/day: Cast any spell up to 9th level as a Swift Action.", charges: 3 },
+    { name: "Greater Metamagic Rod of Extend", mech: "3/day: Double duration of any spell up to 9th level.", charges: 3 },
+    { name: "Lesser Metamagic Rod of Widen", mech: "3/day: Double burst/emanation radius of spells up to 3rd level (e.g. 80-ft Prayer).", charges: 3 },
+    { name: "Pearls of Power (1st & 2nd Level)", mech: "1/day each: Recall one expended 1st-level and one expended 2nd-level prepared spell.", charges: 2 },
+    { name: "Tongue Ring, Reliquary Holy Symbol & 2x Nightsticks", mech: "Doubles Turn Undead pool + grants +11 base Turn attempts/day.", charges: 0 },
+    { name: "Pre-Scribed Anyspell Spellbook & Rubies", mech: "Contains Wraithstrike, Mirror Image, Glitterdust, Polymorph, Wall of Force, Mass Fly + 1,000 gp Revivify rubies.", charges: 0 }
   ];
 
   const DEFAULT_FEATS = [
@@ -442,49 +627,89 @@
     "Lvl 9: Divine Metamagic (Persistent)", "Lvl 10 (Exorcist): Extra Turning (+4 Turns)",
     "Lvl 11 (Marshal): Skill Focus (Social)", "Lvl 12: Combat Reflexes"
   ];
-  let state = JSON.parse(localStorage.getItem("che_mobile_v2") || "null") || {
+  let state = JSON.parse(localStorage.getItem("che_hud_v3") || "null") || {
     level: 13,
-    baseStats: { STR: 19, DEX: 26, CON: 19, INT: 18, WIS: 21, CHA: 34 },
+    baseStats: { STR: 19, DEX: 20, CON: 19, INT: 18, WIS: 21, CHA: 28 },
     dawn: false,
+    domain: "luck",
+    round: 0,
+    swiftLeft: 1,
+    activeTimers: [],
+    expiredAlert: "",
     hp: 193,
     temp: 0,
     steely: 0,
-    buffs: { rm: false, ws: false, ls: false, sof: false, conv: false, haste: false, aotd: false, hf: false },
     turns: Array(86).fill(false),
     spells: {},
-    spellsList: DEFAULT_SPELLS,
+    spellsList: [...DEFAULT_SPELLS, ...MORE_SPELLS],
     maneuversList: DEFAULT_MANEUVERS,
     deck: ["wrt", "surge", "rev", "sb", "ts"],
     hand: [],
+    unassignedPts: 0,
     skills: DEFAULT_SKILLS,
-    relicsList: DEFAULT_RELICS,
-    relicCharges: {},
+    equipped: {
+      banner: 0, head: 0, face: 0, earR: 0, earL: 0, neck: 0, cloak: 0,
+      armor: 0, torso: 0, arms: 0, hands: 0, waist: 0, ringL: 0, ringR: 0, ringT: 0, feet: 0
+    },
+    heldList: DEFAULT_HELD,
+    charges: {},
     feats: DEFAULT_FEATS
   };
 
-  function save() { localStorage.setItem("che_mobile_v2", JSON.stringify(state)); }
+  function save() { localStorage.setItem("che_hud_v3", JSON.stringify(state)); }
 
   function calcMod(score) {
     if (score <= 21) return Math.floor((score - 10) / 2);
     return 6 + (score - 21);
   }
 
+  function getEqMods() {
+    let m = {
+      cha: 0, dex: 0, natAC: 0, armorAC: 0, insightAC: 0, resSave: 0,
+      compAll: 0, compInit: 0, bonusCL: 0, majorAtk: 0, majorSpd: 0, tailTurns: 0, chaSkill: 0, conc: 0
+    };
+    SLOT_DEFS.forEach(s => {
+      const item = s.options[state.equipped[s.id] ?? s.defaultIdx];
+      if (!item) return;
+      Object.keys(m).forEach(k => { if (item[k]) m[k] += item[k]; });
+    });
+    return m;
+  }
+
   function getProgression() {
     const lvl = state.level;
-    const rkv = Math.max(1, lvl - 12);
-    let clGained = 0;
-    for (let r = 2; r <= rkv; r++) { if (r !== 6) clGained++; }
-    const baseCL = 11 + clGained;
-    const il = 7 + (rkv - 1);
-    const bab = 9 + (rkv - 1);
-    const fortBase = 12 + Math.floor(rkv / 2);
-    const refBase = 3 + Math.floor(rkv / 3);
-    const willBase = 12 + Math.floor(rkv / 2);
-    const conScore = state.baseStats.CON + (state.buffs.aotd ? 4 : 0) + (state.buffs.rm ? 2 : 0);
-    const maxHP = 180 + (rkv * (8 + calcMod(conScore)));
-    const chaScore = state.baseStats.CHA + (state.buffs.aotd ? 4 : 0);
-    const maxTurns = (3 + calcMod(chaScore) + 8 + 3 + 8 + 2) * 2;
-    return { lvl, rkv, baseCL, il, bab, fortBase, refBase, willBase, maxHP, maxTurns, chaScore, conScore };
+    const eq = getEqMods();
+    const rkv = Math.min(10, Math.max(1, lvl - 12));
+    const epicClr = Math.max(0, lvl - 22);
+    const classLabel = epicClr > 0 ? `RKV 10 / Clr ${7 + epicClr}` : `RKV ${rkv}`;
+
+    let rkvCL = 0;
+    for (let r = 2; r <= rkv; r++) { if (r !== 6) rkvCL++; }
+    const baseCL = 10 + rkvCL + epicClr + eq.bonusCL;
+    const il = 7 + (rkv - 1) + Math.floor(epicClr / 2);
+
+    const preEpicBAB = 9 + Math.min(8, rkv - 1);
+    const epicAtk = lvl >= 21 ? Math.floor((lvl - 19) / 2) : 0;
+    const epicSave = lvl >= 22 ? Math.floor((lvl - 20) / 2) : 0;
+
+    const fortBase = 12 + Math.floor(rkv / 2) + epicSave;
+    const refBase = 3 + Math.floor(rkv / 3) + epicSave;
+    const willBase = 12 + Math.floor(rkv / 2) + epicSave;
+
+    const hasAotD = state.activeTimers.some(t => t.buffKey === "aotd");
+    const hasRM = state.activeTimers.some(t => t.buffKey === "rm");
+    const conScore = state.baseStats.CON + (hasAotD ? 4 : 0) + (hasRM ? 2 : 0);
+    const chaScore = state.baseStats.CHA + eq.cha + (hasAotD ? 4 : 0);
+    const dexScore = state.baseStats.DEX + eq.dex - (hasRM ? 2 : 0);
+
+    const extraLevels = lvl - 13;
+    const maxHP = 193 + (extraLevels * (8 + calcMod(conScore)));
+    const maxTurns = (3 + calcMod(chaScore) + 8 + 3 + 8) * 2 + eq.tailTurns;
+
+    return {
+      lvl, rkv, epicClr, classLabel, baseCL, il, preEpicBAB, epicAtk,
+      fortBase, refBase, willBase, maxHP, maxTurns, chaScore, conScore, dexScore, eq
+    };
   }
 
   function syncTurnArray(maxTurns) {
@@ -492,38 +717,129 @@
     if (state.turns.length > maxTurns) state.turns.length = maxTurns;
   }
 
-  function toggleDawn() {
-    state.dawn = !state.dawn;
-    if (state.dawn) {
-      if (state.level >= 14) { state.buffs.aotd = true; state.buffs.hf = true; }
-      const p2 = getProgression();
-      syncTurnArray(p2.maxTurns);
-      const dawnCost = state.level >= 14 ? 56 : 49;
-      for (let i = 0; i < dawnCost; i++) state.turns[i] = true;
-      const clNow = p2.baseCL + 4;
-      state.temp = Math.max(state.temp, clNow);
-      state.spellsList.forEach((s, idx) => {
-        if (s.dawn && (!s.minLvl || state.level >= s.minLvl)) state.spells[idx + "_0"] = true;
-      });
+  function beginCombat() {
+    state.round = 1;
+    state.swiftLeft = 1;
+    state.steely = 0;
+    state.deck = state.maneuversList.map(m => m.id);
+    state.hand = [];
+    drawOneCard();
+    drawOneCard();
+    state.itemExpended = {};
+    save(); renderAll();
+  }
+
+  function nextRound() {
+    if (state.round === 0) { beginCombat(); return; }
+    state.round += 1;
+    state.swiftLeft = 1;
+    state.steely = 0;
+
+    if ((state.round - 1) % 4 === 0) {
+      state.deck = state.maneuversList.map(m => m.id);
+      state.hand = [];
+      drawOneCard();
+      drawOneCard();
     } else {
-      state.buffs.aotd = false;
-      state.buffs.hf = false;
+      drawOneCard();
+    }
+
+    let expiredNames = [];
+    state.activeTimers = state.activeTimers.filter(t => {
+      if (t.durType === "rds") {
+        t.rem -= 1;
+        if (t.rem <= 0) {
+          expiredNames.push(t.name);
+          return false;
+        }
+      }
+      return true;
+    });
+    if (expiredNames.length > 0) {
+      state.expiredAlert = "⚠️ EXPIRED: " + expiredNames.join(", ");
     }
     save(); renderAll();
   }
+
+  function endCombat() {
+    state.round = 0;
+    state.swiftLeft = 1;
+    state.steely = 0;
+    state.hand = [];
+    state.activeTimers = state.activeTimers.filter(t => t.durType !== "rds");
+    state.itemExpended = {};
+    save(); renderAll();
+  }
+
+  function dismissAlert() { state.expiredAlert = ""; save(); renderCombat(); }
+
+  function useDivineImpetus() {
+    const idx = state.turns.findIndex(t => !t);
+    if (idx === -1) { alert("No Turn Undead attempts remaining!"); return; }
+    state.turns[idx] = true;
+    state.swiftLeft += 1;
+    save(); renderAll();
+  }
+  function toggleDawn() {
+    state.dawn = !state.dawn;
+    if (state.dawn) {
+      const p = getProgression();
+      syncTurnArray(p.maxTurns);
+      const dawnCost = state.level >= 14 ? 56 : 49;
+      for (let i = 0; i < dawnCost; i++) state.turns[i] = true;
+      const clNow = p.baseCL + 4;
+      state.temp = Math.max(state.temp, clNow);
+
+      state.spellsList.forEach((s, idx) => {
+        if (s.dawn && (!s.minLvl || state.level >= s.minLvl)) state.spells[idx + "_0"] = true;
+      });
+      if (state.level >= 14) {
+        addOrRefreshTimer({ name: "Aspect of the Deity (Dawn)", target: "self", durType: "mins", rem: 1500, buffKey: "aotd" });
+      }
+    } else {
+      state.activeTimers = state.activeTimers.filter(t => t.buffKey !== "aotd");
+    }
+    save(); renderAll();
+  }
+
+  function addOrRefreshTimer(t) {
+    state.activeTimers = state.activeTimers.filter(x => !(x.name === t.name && x.target === t.target));
+    state.activeTimers.push(t);
+  }
+  function removeTimer(i) { state.activeTimers.splice(i, 1); save(); renderAll(); }
 
   function adjHP(d) { state.hp = Math.max(-20, state.hp + d); save(); renderCombat(); }
   function adjTemp(d) { state.temp = Math.max(0, state.temp + d); save(); renderCombat(); }
   function adjSteely(d) { state.steely = Math.min(5, state.steely + d); save(); renderCombat(); }
   function setSteely(v) { state.steely = v; save(); renderCombat(); }
-  function toggleBuff(k) { state.buffs[k] = !state.buffs[k]; save(); renderAll(); }
 
   function renderCombat() {
     const p = getProgression();
-    document.getElementById("top-title").textContent = `CHE • LVL ${p.lvl} (RKV ${p.rkv})`;
+    const eq = p.eq;
+    document.getElementById("top-title").textContent = `CHE • LVL ${p.lvl} (${p.classLabel})`;
+
+    const al = document.getElementById("alert-banner");
+    if (state.expiredAlert) {
+      al.className = "alert-banner show";
+      document.getElementById("alert-text").textContent = state.expiredAlert;
+    } else {
+      al.className = "alert-banner";
+    }
+
     const dBtn = document.getElementById("dawn-toggle");
     dBtn.className = "dawn-btn" + (state.dawn ? " active" : "");
     dBtn.textContent = state.dawn ? "☀️ Dawn Ritual: ON" : "☀️ Dawn Ritual: OFF";
+
+    document.getElementById("round-lbl").textContent = state.round > 0 ? `Combat Round ${state.round}` : "Out of Combat";
+    document.getElementById("swift-lbl").textContent = `Swift Actions Available: ${state.swiftLeft}`;
+    document.getElementById("impetus-btn").style.display = p.lvl >= 19 ? "inline-block" : "none";
+
+    document.getElementById("active-timers").innerHTML = state.activeTimers.map((t, i) => {
+      const unit = t.durType === "rds" ? `${t.rem} rd${t.rem === 1 ? "" : "s"}` : `${t.rem} min`;
+      const who = t.target === "ally" ? " [ALLY]" : "";
+      return `<div class="timer-pill ${t.target === 'ally' ? 'ally' : ''}"><span>${t.name}${who} — <strong>${unit}</strong></span><button class="del-btn" onclick="removeTimer(${i})">×</button></div>`;
+    }).join("");
+
     document.getElementById("fh-badge").textContent = state.dawn ? "Fast Healing 1 Active" : "No Fast Healing";
     document.getElementById("fh-badge").style.color = state.dawn ? "var(--emerald)" : "var(--muted)";
     document.getElementById("max-hp-lbl").textContent = p.maxHP;
@@ -531,11 +847,16 @@
     document.getElementById("temp-val").textContent = state.temp;
     document.getElementById("steely-val").textContent = state.steely;
 
-    document.getElementById("buf-aotd").style.display = p.lvl >= 14 ? "flex" : "none";
-    document.getElementById("buf-hf").style.display = p.lvl >= 14 ? "flex" : "none";
+    const hasRM = state.activeTimers.some(t => t.buffKey === "rm");
+    const hasWS = state.activeTimers.some(t => t.buffKey === "ws");
+    const hasLS = state.activeTimers.some(t => t.buffKey === "ls");
+    const hasSoF = state.activeTimers.some(t => t.buffKey === "sof" && t.target === "self");
+    const hasConv = state.activeTimers.some(t => t.buffKey === "conv" && t.target === "self");
+    const hasDF = state.activeTimers.some(t => t.buffKey === "df");
+    const hasPrayer = state.activeTimers.some(t => t.buffKey === "prayer");
 
-    let str = state.baseStats.STR + (state.dawn ? 6 : 0) + (state.buffs.rm ? 4 : 0);
-    let dex = state.baseStats.DEX - (state.buffs.rm ? 2 : 0);
+    let str = state.baseStats.STR + (state.dawn ? 6 : 0) + (hasRM ? 4 : 0);
+    let dex = p.dexScore;
     let con = p.conScore;
     let intl = state.baseStats.INT, wis = state.baseStats.WIS, cha = p.chaScore;
 
@@ -549,54 +870,46 @@
     }).join("");
 
     const strMod = calcMod(str);
-    const luckAtk = state.dawn ? 3 : 0;
+    const luckAtk = state.dawn ? 3 : (hasDF ? 3 : (hasPrayer ? 1 : 0));
     const morAtk = state.dawn ? 3 : 0;
-    const sizeMod = state.buffs.rm ? -1 : 0;
-    const hasteAtk = state.buffs.haste ? 1 : 0;
-    const majorAtk = 4;
-    const miscAtk = 2 + 1 + luckAtk + morAtk + sizeMod + hasteAtk + majorAtk;
+    const sizeMod = hasRM ? -1 : 0;
+    const miscAtk = 2 + eq.compAll + luckAtk + morAtk + sizeMod + eq.majorAtk + p.epicAtk;
 
-    const effBAB = state.dawn ? p.lvl : p.bab;
+    const effBAB = state.dawn ? Math.min(20, p.lvl) : p.preEpicBAB;
     let iter = [];
     for (let b = effBAB; b > 0; b -= 5) iter.push(`+${b + strMod + miscAtk}`);
     if (state.dawn && iter.length > 0) iter.unshift(iter[0]);
-    let atkStr = iter.join(" / ") + (state.buffs.ws ? " (TOUCH)" : "");
-    document.getElementById("atk-val").textContent = atkStr;
+    document.getElementById("atk-val").textContent = iter.join(" / ") + (hasWS ? " (TOUCH)" : "");
 
-    const die = state.buffs.rm ? "3d6" : "1d12";
-    const dmgBonus1 = strMod + 2 + (state.dawn ? 6 : 0);
-    const dmgBonus2 = Math.floor(strMod * 1.5) + 2 + (state.dawn ? 6 : 0);
+    const die = hasRM ? "3d6" : "1d12";
+    const dmgBonus1 = strMod + 2 + (state.dawn ? 6 : (hasDF ? 3 : (hasPrayer ? 1 : 0)));
+    const dmgBonus2 = Math.floor(strMod * 1.5) + 2 + (state.dawn ? 6 : (hasDF ? 3 : (hasPrayer ? 1 : 0)));
     const holy = state.dawn ? "+1d6 Holy" : "";
     document.getElementById("dmg-val").textContent = `${die}+${dmgBonus1}${holy} / ${die}+${dmgBonus2}${holy}`;
 
+    const maxDexAC = eq.armorAC > 0 ? Math.min(5, calcMod(dex)) : calcMod(dex);
     const acLuck = state.dawn ? 3 : 0;
-    const acNat = 13 + 5 + (state.buffs.rm ? 2 : 0);
-    const acDefl = state.buffs.sof ? 3 : 0;
-    const acDodge = state.buffs.haste ? 1 : 0;
-    const normAC = 10 + 10 + acNat + 5 + 1 + acLuck + acDefl + acDodge + sizeMod;
-    const touchAC = 10 + 5 + 1 + acLuck + acDefl + acDodge + sizeMod;
-    const ffAC = normAC - 5 - acDodge;
+    const acNat = 13 + eq.natAC + (hasRM ? 2 : 0);
+    const acDefl = hasSoF ? (p.baseCL >= 18 ? 5 : (p.baseCL >= 12 ? 4 : 3)) : 0;
+    const normAC = 10 + eq.armorAC + acNat + maxDexAC + eq.insightAC + acLuck + acDefl + sizeMod;
+    const touchAC = 10 + maxDexAC + eq.insightAC + acLuck + acDefl + sizeMod;
+    const ffAC = state.domain === "fate" ? normAC : (normAC - maxDexAC);
     document.getElementById("ac-val").textContent = `${normAC} / ${touchAC} / ${ffAC}`;
     document.getElementById("top-sub").textContent = `CL ${state.dawn ? p.baseCL + 4 : p.baseCL} • IL ${p.il} • AC ${normAC} (T${touchAC}/FF${ffAC})`;
 
-    const saveLuck = state.dawn ? 3 : 0;
-    const saveMor = state.buffs.conv ? 3 : 0;
-    const hfWill = state.buffs.hf ? 1 : 0;
-    const fort = p.fortBase + calcMod(con) + 5 + 1 + saveLuck + saveMor;
-    const ref = p.refBase + calcMod(dex) + 5 + 1 + saveLuck + saveMor + acDodge;
-    const will = p.willBase + calcMod(wis) + 5 + 1 + saveLuck + saveMor + hfWill;
+    const saveLuck = state.dawn ? 3 : (hasPrayer ? 1 : 0);
+    const saveMor = hasConv ? (p.baseCL >= 12 ? 4 : 3) : 0;
+    const fort = p.fortBase + calcMod(con) + eq.resSave + eq.compAll + saveLuck + saveMor;
+    const ref = p.refBase + calcMod(dex) + eq.resSave + eq.compAll + saveLuck + saveMor;
+    const will = p.willBase + calcMod(wis) + eq.resSave + eq.compAll + saveLuck + saveMor;
     document.getElementById("save-val").textContent = `+${fort} / +${ref} / +${will}`;
 
-    const init = calcMod(dex) + calcMod(cha) + 1;
+    const init = calcMod(dex) + calcMod(cha) + eq.compAll;
     const aoos = 1 + calcMod(dex);
-    const spd = 30 + (state.buffs.ls ? 10 : 0) + (state.buffs.haste ? 20 : 0);
+    const spd = 30 + (hasLS ? 10 : 0) + eq.majorSpd;
     document.getElementById("misc-val").textContent = `+${init} • ${aoos} AoOs • ${spd} ft`;
-
-    Object.keys(state.buffs).forEach(k => {
-      const el = document.getElementById("buf-" + k);
-      if (el) el.className = "buff-chip" + (state.buffs[k] ? " on" : "");
-    });
   }
+
   function renderTurns() {
     const p = getProgression();
     syncTurnArray(p.maxTurns);
@@ -612,18 +925,115 @@
   function toggleTurn(i) { state.turns[i] = !state.turns[i]; save(); renderTurns(); }
   function resetTurns() { state.turns.fill(false); state.dawn = false; save(); renderAll(); }
 
+  function setDomain(dom) {
+    state.domain = dom;
+    save(); renderAll();
+  }
+
+  function getEffectiveSpell(s) {
+    if (!s.anyspellKey) return s;
+    if (!state.anyspellChoice) state.anyspellChoice = { minor: 0, greater: 0 };
+    const cIdx = state.anyspellChoice[s.anyspellKey] || 0;
+    const ch = s.choices[cIdx] || s.choices[0];
+    return { ...s, ...ch, displayName: `${s.name}: ${ch.label}` };
+  }
+  function setAnyspellChoice(key, val) {
+    if (!state.anyspellChoice) state.anyspellChoice = { minor: 0, greater: 0 };
+    state.anyspellChoice[key] = parseInt(val, 10);
+    save(); renderSpells();
+  }
+function toggleDrill(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle("open");
+}
+
+
   function renderSpells() {
-    document.getElementById("spell-list").innerHTML = state.spellsList.map((s, idx) => {
-      if (s.minLvl && state.level < s.minLvl) return "";
+    ["luck", "spell", "fate"].forEach(d => {
+      document.getElementById("dom-" + d).className = "dom-btn" + (state.domain === d ? " active" : "");
+    });
+    const domObj = DOMAIN_SPELLS[state.domain];
+    document.getElementById("dom-power-lbl").textContent = domObj.power;
+
+    const combined = [...state.spellsList, ...domObj.spells];
+    document.getElementById("spell-list").innerHTML = combined.map((raw, idx) => {
+      if (raw.minLvl && state.level < raw.minLvl) return "";
+      const s = getEffectiveSpell(raw);
+      const isCustomIdx = idx < state.spellsList.length;
       let boxes = "";
       for (let b = 0; b < s.slots; b++) {
-        const key = idx + "_" + b;
-        boxes += `<div class="s-box ${state.spells[key] ? 'used' : ''}" onclick="toggleSpell('${key}')"></div>`;
+        const key = `${raw.name}_${b}`;
+        boxes += `<div class="s-box ${state.spells[key] ? 'used' : ''}" onclick="onSlotTap(${idx}, '${key}')"></div>`;
       }
-      return `<div class="spell-row"><div><div class="spell-name">${s.name}</div><div class="spell-tag">${s.lvl}</div></div><div class="slot-boxes">${boxes}<button class="del-btn" onclick="delSpell(${idx})">×</button></div></div>`;
+      const delBtn = isCustomIdx ? `<button class="del-btn" onclick="delSpell(${idx})">×</button>` : "";
+      const selector = raw.anyspellKey
+        ? `<select class="form-select" style="margin-top:5px;padding:4px 6px;font-size:11.5px;" onclick="event.stopPropagation()" onchange="setAnyspellChoice('${raw.anyspellKey}', this.value)">
+            ${raw.choices.map((c, ci) => `<option value="${ci}" ${(state.anyspellChoice?.[raw.anyspellKey] || 0) === ci ? 'selected' : ''}>Prepared: ${c.label}</option>`).join("")}
+           </select>`
+        : "";
+      return `
+        <div class="spell-item">
+          <div class="spell-row">
+            <div class="spell-info" onclick="toggleDrill('sp-drill-${idx}')">
+              <div class="spell-name">${s.displayName || s.name}<span style="font-size:10px;color:var(--muted);">▾</span></div>
+              <div class="spell-tag">${s.lvl}</div>
+              ${selector}
+            </div>
+            <div class="slot-boxes">${boxes}${delBtn}</div>
+          </div>
+          <div class="cast-prompt" id="sp-prompt-${idx}">
+            <span style="font-size:11px;font-weight:700;">Cast target:</span>
+            <div style="display:flex;gap:5px;">
+              <button class="action-btn em" onclick="confirmCast(${idx}, 'self')">Cast on Che</button>
+              <button class="action-btn sec" onclick="confirmCast(${idx}, 'ally')">Cast on Ally</button>
+            </div>
+          </div>
+          <div class="drill-box" id="sp-drill-${idx}">
+            <div class="drill-meta">${s.meta || "Standard • Touch/Personal"}</div>
+            ${s.desc || "Custom spell entry."}
+          </div>
+        </div>`;
     }).join("");
   }
-  function toggleSpell(k) { state.spells[k] = !state.spells[k]; save(); renderSpells(); }
+
+  function onSlotTap(idx, key) {
+    if (state.spells[key]) {
+      state.spells[key] = false;
+      save(); renderSpells();
+      return;
+    }
+    const domObj = DOMAIN_SPELLS[state.domain];
+    const combined = [...state.spellsList, ...domObj.spells];
+    const s = getEffectiveSpell(combined[idx]);
+    if (s.targetable) {
+      state.pendingSlotKey = key;
+      document.getElementById("sp-prompt-" + idx).classList.toggle("open");
+    } else {
+      state.spells[key] = true;
+      activateSpellTimer({ ...s, name: s.displayName || s.name }, "self");
+      save(); renderAll();
+    }
+  }
+
+  function confirmCast(idx, target) {
+    const domObj = DOMAIN_SPELLS[state.domain];
+    const combined = [...state.spellsList, ...domObj.spells];
+    const s = getEffectiveSpell(combined[idx]);
+    if (state.pendingSlotKey) state.spells[state.pendingSlotKey] = true;
+    activateSpellTimer({ ...s, name: s.displayName || s.name }, target);
+    save(); renderAll();
+  }
+
+
+  function activateSpellTimer(s, target) {
+    if (!s.durType) return;
+    const p = getProgression();
+    const cl = state.dawn ? p.baseCL + 4 : p.baseCL;
+    const rem = s.durPerCL ? s.durPerCL * cl : (s.durVal || 1);
+    if (s.buffKey === "ws" && state.swiftLeft > 0) state.swiftLeft -= 1;
+    addOrRefreshTimer({ name: s.name, target, durType: s.durType, rem, buffKey: s.buffKey || "" });
+  }
+
   function resetSpells() { state.spells = {}; save(); renderSpells(); }
   function addSpell() {
     const name = document.getElementById("new-sp-name").value.trim();
@@ -631,72 +1041,160 @@
     const lvl = document.getElementById("new-sp-lvl").value;
     const slots = parseInt(document.getElementById("new-sp-slots").value, 10) || 1;
     const dawn = document.getElementById("new-sp-dawn").checked;
-    state.spellsList.push({ lvl, name, slots, dawn });
+    state.spellsList.push({ lvl, name, slots, dawn, meta: "Custom Spell", desc: "Added via HUD." });
     document.getElementById("new-sp-name").value = "";
     save(); renderSpells();
   }
   function delSpell(idx) {
-    if (!confirm(`Remove "${state.spellsList[idx].name}" from your spell list?`)) return;
+    if (!confirm(`Remove "${state.spellsList[idx].name}"?`)) return;
     state.spellsList.splice(idx, 1);
     save(); renderSpells();
   }
   function restoreDefaultSpells() {
-    if (!confirm("Restore all default prepared spells? (Your custom added spells will be kept.)")) return;
-    const existingNames = new Set(state.spellsList.map(s => s.name));
-    const missingDefaults = DEFAULT_SPELLS.filter(s => !existingNames.has(s.name));
-    state.spellsList = [...missingDefaults, ...state.spellsList];
+    if (!confirm("Restore default spells?")) return;
+    const defaults = [...DEFAULT_SPELLS, ...MORE_SPELLS];
+    const existing = new Set(state.spellsList.map(s => s.name));
+    state.spellsList = [...defaults.filter(s => !existing.has(s.name)), ...state.spellsList];
     save(); renderSpells();
+  }
+
+  function drawOneCard() {
+    if (!state.deck.length) return;
+    const idx = Math.floor(Math.random() * state.deck.length);
+    const id = state.deck.splice(idx, 1)[0];
+    state.hand.push({ id, expended: false });
+  }
+
+    function getActiveItemManeuvers() {
+    let list = [];
+    const tail = SLOT_DEFS.find(s => s.id === "ringT").options[state.equipped.ringT ?? 0];
+    const head = SLOT_DEFS.find(s => s.id === "head").options[state.equipped.head ?? 0];
+    if (tail && tail.name.includes("Loyalty")) {
+      list.push({
+        id: "item_wrt", name: "White Raven Tactics (Loyalty of Cai-She)", type: "1/Enc • Swift • 10 ft",
+        meta: "Initiation: Swift Action • Range: 10 ft • Source: Tail Ring",
+        desc: "Choose 1 ally within 10 ft. Their Initiative immediately becomes Che's Initiative - 1, granting them a complete extra turn right after Che finishes. Cannot target yourself."
+      });
+    }
+    if (head && head.name.includes("Authority")) {
+      list.push({
+        id: "item_ofc", name: "Order Forged from Chaos (Cai-She's Authority)", type: "1/Enc • Standard • 30 ft",
+        meta: "Initiation: Standard Action • Range: 30 ft • Source: Head / Crown",
+        desc: "Every ally within 30 ft may immediately take a free Move Action (up to their speed). Movement provokes Attacks of Opportunity normally."
+      });
+    }
+    return list;
   }
 
   function renderDeck() {
     const p = getProgression();
     document.getElementById("deck-count").textContent = state.deck.length;
     document.getElementById("hand-list").innerHTML = state.hand.length
-      ? state.hand.map(id => {
-          const m = state.maneuversList.find(x => x.id === id);
+      ? state.hand.map((h, i) => {
+          const m = state.maneuversList.find(x => x.id === h.id);
           if (!m) return "";
           const desc = m.desc.replace("+IL", "+" + p.il);
-          return `<div class="hand-card"><div class="hc-top"><span>${m.name}</span><span>${m.type}</span></div><div class="hc-body">${desc}</div></div>`;
+          const btnHtml = h.expended
+            ? (p.lvl >= 14 ? `<button class="action-btn" style="background:#a855f7;color:#fff;" onclick="divineRecover('hand', ${i})">⚡ Recover (-1T)</button>` : `<span style="font-size:11px;color:var(--muted);">Expended</span>`)
+            : `<button class="action-btn em" onclick="useManeuver('hand', ${i})">Use</button>`;
+          return `
+            <div class="hand-card ${h.expended ? 'expended' : ''}">
+              <div class="hc-top">
+                <span onclick="toggleDrill('man-drill-${i}')" style="cursor:pointer;flex:1;">${m.name}</span>
+                ${btnHtml}
+              </div>
+              <div class="hc-sub" onclick="toggleDrill('man-drill-${i}')" style="cursor:pointer;">${m.type} • Tap for rules</div>
+              <div class="drill-box" id="man-drill-${i}">
+                <div class="drill-meta">${m.meta || m.type}</div>
+                ${desc}
+              </div>
+            </div>`;
         }).join("")
-      : `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Hand empty — tap Shuffle (Draw 2) at combat start.</div>`;
+      : `<div style="font-size:12px;color:var(--muted);padding:6px 0;">Hand empty — tap Begin to shuffle &amp; draw 2.</div>`;
+
+    if (!state.itemExpended) state.itemExpended = {};
+    const itemMans = getActiveItemManeuvers();
+    document.getElementById("item-maneuver-list").innerHTML = itemMans.map((m, idx) => {
+      const isExp = !!state.itemExpended[m.id];
+      const btnHtml = isExp
+        ? (p.lvl >= 14 ? `<button class="action-btn" style="background:#a855f7;color:#fff;" onclick="divineRecover('item', '${m.id}')">⚡ Recover (-1T)</button>` : `<span style="font-size:11px;color:var(--muted);">Expended</span>`)
+        : `<button class="action-btn em" onclick="useManeuver('item', '${m.id}')">Use</button>`;
+      return `
+        <div class="hand-card relic ${isExp ? 'expended' : ''}">
+          <div class="hc-top">
+            <span onclick="toggleDrill('iman-drill-${idx}')" style="cursor:pointer;flex:1;">${m.name}</span>
+            ${btnHtml}
+          </div>
+          <div class="hc-sub" onclick="toggleDrill('iman-drill-${idx}')" style="cursor:pointer;">${m.type} • Tap for rules</div>
+          <div class="drill-box" id="iman-drill-${idx}">
+            <div class="drill-meta">${m.meta}</div>
+            ${m.desc}
+          </div>
+        </div>`;
+    }).join("");
   }
-  function drawManeuver() {
-    if (!state.deck.length) return;
-    const idx = Math.floor(Math.random() * state.deck.length);
-    state.hand.push(state.deck.splice(idx, 1)[0]);
-    save(); renderDeck();
+
+  function useManeuver(kind, ref) {
+    if (kind === "hand") {
+      const h = state.hand[ref];
+      if (!h || h.expended) return;
+      h.expended = true;
+      const m = state.maneuversList.find(x => x.id === h.id);
+      if (m && m.type.includes("Swift") && state.swiftLeft > 0) state.swiftLeft -= 1;
+    } else {
+      if (!state.itemExpended) state.itemExpended = {};
+      if (state.itemExpended[ref]) return;
+      state.itemExpended[ref] = true;
+      if (ref === "item_wrt" && state.swiftLeft > 0) state.swiftLeft -= 1;
+    }
+    save(); renderAll();
   }
-  function resetDeck() {
-    state.deck = state.maneuversList.map(m => m.id);
-    state.hand = [];
-    drawManeuver();
-    drawManeuver();
+
+  function divineRecover(kind, ref) {
+    const idx = state.turns.findIndex(t => !t);
+    if (idx === -1) { alert("No Turn Undead attempts left!"); return; }
+    state.turns[idx] = true;
+    if (kind === "hand") {
+      state.hand[ref].expended = false;
+    } else {
+      if (!state.itemExpended) state.itemExpended = {};
+      state.itemExpended[ref] = false;
+    }
+    if (state.swiftLeft > 0) state.swiftLeft -= 1;
+    save(); renderAll();
   }
 
   function renderSkills() {
     const p = getProgression();
+    const eq = p.eq;
+    document.getElementById("unassigned-pts").textContent = state.unassignedPts;
     const modMap = {
       STR: calcMod(state.baseStats.STR + (state.dawn ? 6 : 0)),
-      DEX: calcMod(state.baseStats.DEX),
-      CON: calcMod(p.conScore),
-      INT: calcMod(state.baseStats.INT),
-      WIS: calcMod(state.baseStats.WIS),
-      CHA: calcMod(p.chaScore)
+      DEX: calcMod(p.dexScore), CON: calcMod(p.conScore),
+      INT: calcMod(state.baseStats.INT), WIS: calcMod(state.baseStats.WIS), CHA: calcMod(p.chaScore)
     };
     const luck = state.dawn ? 2 : 0;
     const chaDiff = calcMod(p.chaScore) - 19;
     document.getElementById("skill-list").innerHTML = state.skills.map((sk, i) => {
       const ab = modMap[sk.stat] || 0;
-      const dynAura = sk.aura > 0 ? sk.aura + chaDiff : 0;
-      const tot = sk.base + sk.leg + sk.feat + ab + sk.item + dynAura + luck;
+      const dynAura = sk.aura > 0 ? Math.max(0, sk.aura + chaDiff) : 0;
+      const extraCha = sk.stat === "CHA" ? eq.chaSkill : 0;
+      const itemBon = sk.item + extraCha;
+      const tot = sk.base + sk.leg + sk.feat + ab + itemBon + dynAura + luck;
       return `
         <div class="skill-item">
-          <div class="skill-head" onclick="toggleSkillDetail(${i})">
+          <div class="skill-head" onclick="toggleDrill('sk-det-${i}')">
             <div><span class="skill-title">${sk.name}</span><span class="skill-stat">(${sk.stat})</span></div>
             <span class="skill-badge">${tot >= 0 ? "+"+tot : tot}</span>
           </div>
-          <div class="skill-detail" id="sk-det-${i}">
-            <div>Base (${sk.base}) + Legacy (${sk.leg}) + Feat (${sk.feat}) + ${sk.stat} (${ab}) + Gear/Aura (${sk.item + dynAura}) + Luck (${luck}) = <strong>${tot}</strong></div>
+          <div class="drill-box" id="sk-det-${i}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span>Base (${sk.base}) + Leg (${sk.leg}) + Feat (${sk.feat}) + ${sk.stat} (${ab}) + Gear/Aura (${itemBon + dynAura}) + Luck (${luck}) = <strong>${tot}</strong></span>
+              <div style="display:flex;gap:4px;">
+                <button class="mini-btn" onclick="stepSkillRank(${i}, -1)">-1</button>
+                <button class="mini-btn" onclick="stepSkillRank(${i}, 1)">+1</button>
+              </div>
+            </div>
             <div class="edit-grid">
               <div class="edit-field"><label>Base Ranks</label><input type="number" value="${sk.base}" onchange="updSkill(${i},'base',this.value)"></div>
               <div class="edit-field"><label>Legacy</label><input type="number" value="${sk.leg}" onchange="updSkill(${i},'leg',this.value)"></div>
@@ -706,38 +1204,110 @@
         </div>`;
     }).join("");
   }
-  function toggleSkillDetail(i) { document.getElementById("sk-det-" + i).classList.toggle("open"); }
+
+  function adjSkillPool(d) { state.unassignedPts = Math.max(0, state.unassignedPts + d); save(); renderSkills(); }
+  function stepSkillRank(i, d) {
+    if (d > 0 && state.unassignedPts <= 0) { alert("No unassigned skill points available!"); return; }
+    if (d < 0 && state.skills[i].base <= 0) return;
+    state.skills[i].base += d;
+    state.unassignedPts -= d;
+    save(); renderSkills();
+  }
   function updSkill(i, f, v) { state.skills[i][f] = parseInt(v, 10) || 0; save(); renderSkills(); }
-  function renderRelics() {
-    document.getElementById("relic-list").innerHTML = state.relicsList.map((r, i) => {
+  function addSkill() {
+    const name = document.getElementById("new-sk-name").value.trim();
+    if (!name) return;
+    const stat = document.getElementById("new-sk-stat").value;
+    state.skills.push({ name, stat, base: 0, leg: 0, feat: 0, item: 1, aura: 0 });
+    document.getElementById("new-sk-name").value = "";
+    save(); renderSkills();
+  }
+
+  function renderGear() {
+    document.getElementById("slot-list").innerHTML = SLOT_DEFS.map(s => {
+      const curIdx = state.equipped[s.id] ?? s.defaultIdx;
+      const item = s.options[curIdx] || s.options[0];
+      const isOff = item.name === "Unequipped";
       let dots = "";
-      if (r.charges > 0) {
-        for (let c = 0; c < r.charges; c++) {
-          const k = i + "_" + c;
-          dots += `<div class="c-dot ${state.relicCharges[k] ? 'used' : ''}" onclick="toggleCharge('${k}')"></div>`;
+      if (item.charges > 0) {
+        for (let c = 0; c < item.charges; c++) {
+          const k = `slot_${s.id}_${curIdx}_${c}`;
+          dots += `<div class="c-dot ${state.charges[k] ? 'used' : ''}" onclick="toggleCharge('${k}')"></div>`;
+        }
+        dots = `<div class="charge-dots"><span style="font-size:10px;color:var(--muted);">Uses:</span>${dots}</div>`;
+      }
+      const opts = s.options.map((o, oi) => `<option value="${oi}" ${oi === curIdx ? 'selected' : ''}>${o.name}</option>`).join("");
+      return `
+        <div class="slot-card ${item.unattuned ? 'unattuned' : ''}">
+          <div class="slot-top" onclick="toggleDrill('slot-dd-${s.id}')">
+            <div>
+              <div class="slot-lbl">${s.label}</div>
+              <div class="slot-eq ${isOff ? 'off' : ''}">${item.name}</div>
+            </div>
+            <span style="font-size:11px;color:var(--muted);">Swap ▾</span>
+          </div>
+          <div class="slot-mech">${item.mech}</div>
+          ${dots}
+          <div class="drill-box" id="slot-dd-${s.id}">
+            <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;">Select Item / Attunement State:</label>
+            <select class="form-select" onchange="equipSlot('${s.id}', this.value)">${opts}</select>
+          </div>
+        </div>`;
+    }).join("");
+    document.getElementById("held-list").innerHTML = state.heldList.map((h, i) => {
+      let dots = "";
+      if (h.charges > 0) {
+        for (let c = 0; c < h.charges; c++) {
+          const k = `held_${i}_${c}`;
+          dots += `<div class="c-dot ${state.charges[k] ? 'used' : ''}" onclick="toggleCharge('${k}')"></div>`;
         }
         dots = `<div class="charge-dots"><span style="font-size:10px;color:var(--muted);">Daily Uses:</span>${dots}</div>`;
       }
-      return `<div class="relic-row"><div class="relic-head"><span class="relic-name">${r.name}</span><span class="relic-slot">${r.slot}</span></div><div class="relic-mech">${r.mech}</div>${dots}</div>`;
+      return `
+        <div class="slot-card">
+          <div class="slot-top">
+            <div class="slot-eq">${h.name}</div>
+            <button class="del-btn" onclick="delHeld(${i})">×</button>
+          </div>
+          <div class="slot-mech">${h.mech}</div>
+          ${dots}
+        </div>`;
     }).join("");
   }
-  function toggleCharge(k) { state.relicCharges[k] = !state.relicCharges[k]; save(); renderRelics(); }
-  function resetCharges() { state.relicCharges = {}; save(); renderRelics(); }
-  function addRelic() {
-    const name = document.getElementById("new-rel-name").value.trim();
+
+  function equipSlot(slotId, idx) { state.equipped[slotId] = parseInt(idx, 10); save(); renderAll(); }
+  function toggleCharge(k) { state.charges[k] = !state.charges[k]; save(); renderGear(); }
+  function resetCharges() { state.charges = {}; save(); renderGear(); }
+  function addHeld() {
+    const name = document.getElementById("new-held-name").value.trim();
     if (!name) return;
-    const slot = document.getElementById("new-rel-slot").value.trim() || "Slotless";
-    const mech = document.getElementById("new-rel-mech").value.trim() || "Custom effect.";
-    const charges = parseInt(document.getElementById("new-rel-chg").value, 10) || 0;
-    state.relicsList.push({ name, slot, mech, charges });
-    document.getElementById("new-rel-name").value = "";
-    document.getElementById("new-rel-mech").value = "";
-    save(); renderRelics();
+    const charges = parseInt(document.getElementById("new-held-charges").value, 10) || 0;
+    const mech = document.getElementById("new-held-mech").value.trim() || "Carried item.";
+    state.heldList.push({ name, mech, charges });
+    document.getElementById("new-held-name").value = "";
+    document.getElementById("new-held-mech").value = "";
+    save(); renderGear();
   }
+  function delHeld(i) { state.heldList.splice(i, 1); save(); renderGear(); }
 
   function stepLevel(delta) {
+    const oldLvl = state.level;
+    const newLvl = Math.max(13, Math.min(30, oldLvl + delta));
+    if (newLvl === oldLvl) return;
     const oldP = getProgression();
-    state.level = Math.max(13, Math.min(30, state.level + delta));
+
+    if (delta > 0) {
+      for (let l = oldLvl + 1; l <= newLvl; l++) {
+        if (l % 4 === 0) state.baseStats.CHA += 1;
+        state.unassignedPts += (l <= 22 ? 8 : 6);
+      }
+    } else {
+      for (let l = oldLvl; l > newLvl; l--) {
+        if (l % 4 === 0) state.baseStats.CHA -= 1;
+        state.unassignedPts = Math.max(0, state.unassignedPts - (l <= 22 ? 8 : 6));
+      }
+    }
+    state.level = newLvl;
     const newP = getProgression();
     state.hp += (newP.maxHP - oldP.maxHP);
     save(); renderAll();
@@ -745,30 +1315,27 @@
 
   function renderLevelTab() {
     const p = getProgression();
-    document.getElementById("lvl-display").textContent = `Level ${p.lvl} (RKV ${p.rkv})`;
-    document.getElementById("lvl-sub").textContent = `BAB +${p.bab} • Base CL ${p.baseCL} • IL ${p.il} • Max HP ${p.maxHP}`;
+    document.getElementById("lvl-display").textContent = `Level ${p.lvl} (${p.classLabel})`;
+    document.getElementById("lvl-sub").textContent = `BAB +${p.preEpicBAB + p.epicAtk} • Base CL ${p.baseCL} • IL ${p.il} • Max HP ${p.maxHP}`;
 
     const milestones = [
-      { lvl: 14, txt: "Lvl 14 (RKV 2): Divine Recovery (1 Turn = Swift reload maneuver) + 6th-Lvl Spells (Aspect of Deity, Heroes' Feast)" },
-      { lvl: 15, txt: "Lvl 15 (RKV 3): New Feat Slot + 5th-Lvl Maneuver Known + Armor/Shield Casting" },
-      { lvl: 16, txt: "Lvl 16 (RKV 4): +1 Ability Score + 7th-Lvl Cleric Spells (Holy Word, Gr. Restoration)" },
-      { lvl: 19, txt: "Lvl 19 (RKV 7): Divine Impetus (1 Turn = Free extra Swift Action) + 8th-Lvl Cleric Spells" },
-      { lvl: 21, txt: "Lvl 21 (Epic): Epic Feat Slot + 9th-Lvl Cleric Spells (Miracle, Mass Heal)" }
+      { lvl: 14, txt: "Lvl 14 (RKV 2): Divine Recovery (1 Turn = Swift reload maneuver) + 6th-Lvl Spells" },
+      { lvl: 16, txt: "Lvl 16 (RKV 4): +1 CHA Bump (Auto-Applied) + 7th-Lvl Cleric Spells" },
+      { lvl: 19, txt: "Lvl 19 (RKV 7): Divine Impetus (1 Turn = Free extra Swift Action) + 8th-Lvl Spells" },
+      { lvl: 20, txt: "Lvl 20 (RKV 8): +1 CHA Bump (Auto-Applied) + 7th-Lvl Maneuver Known" },
+      { lvl: 22, txt: "Lvl 22 (RKV 10): RKV Capstone + 9th-Lvl Cleric Spells (Miracle, Mass Heal)" },
+      { lvl: 23, txt: "Lvl 23–30 (Cleric 8–15): Epic Attack/Save progression + +1 CHA at Lvl 24 & 28" }
     ];
     document.getElementById("milestone-list").innerHTML = milestones.map(m =>
       `<div class="milestone-pill ${p.lvl >= m.lvl ? '' : 'locked'}">${p.lvl >= m.lvl ? '✅' : '🔒'} ${m.txt}</div>`
     ).join("");
 
     document.getElementById("base-stat-inputs").innerHTML = Object.keys(state.baseStats).map(k =>
-      `<div class="edit-field"><label>${k}</label><input type="number" value="${state.baseStats[k]}" onchange="updBaseStat('${k}',this.value)"></div>`
+      `<div class="edit-field"><label>${k} (Base)</label><input type="number" value="${state.baseStats[k]}" onchange="updBaseStat('${k}',this.value)"></div>`
     ).join("");
 
     document.getElementById("feat-list").innerHTML = state.feats.map((f, i) =>
       `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border);"><span>${f}</span><button class="del-btn" onclick="delFeat(${i})">×</button></div>`
-    ).join("");
-
-    document.getElementById("maneuver-editor").innerHTML = state.maneuversList.map((m, i) =>
-      `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border);"><span><strong>${m.name}</strong> (${m.type})</span><button class="del-btn" onclick="delManeuver(${i})">×</button></div>`
     ).join("");
   }
 
@@ -782,29 +1349,7 @@
   }
   function delFeat(i) { state.feats.splice(i, 1); save(); renderLevelTab(); }
 
-  function addManeuver() {
-    const name = document.getElementById("new-man-name").value.trim();
-    if (!name) return;
-    const type = document.getElementById("new-man-type").value.trim() || "Std Strike";
-    const desc = document.getElementById("new-man-desc").value.trim() || "Custom maneuver.";
-    const id = "m_" + Date.now();
-    state.maneuversList.push({ id, name, type, desc });
-    state.deck.push(id);
-    document.getElementById("new-man-name").value = "";
-    document.getElementById("new-man-desc").value = "";
-    save(); renderAll();
-  }
-  function delManeuver(i) {
-    const id = state.maneuversList[i].id;
-    state.maneuversList.splice(i, 1);
-    state.deck = state.deck.filter(x => x !== id);
-    state.hand = state.hand.filter(x => x !== id);
-    save(); renderAll();
-  }
-
-  function exportSave() {
-    document.getElementById("backup-code").value = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
-  }
+  function exportSave() { document.getElementById("backup-code").value = btoa(unescape(encodeURIComponent(JSON.stringify(state)))); }
   function importSave() {
     try {
       const raw = document.getElementById("backup-code").value.trim();
@@ -816,7 +1361,7 @@
   }
   function hardReset() {
     if (!confirm("Reset Che back to Level 13 defaults?")) return;
-    localStorage.removeItem("che_mobile_v2");
+    localStorage.removeItem("che_hud_v3");
     location.reload();
   }
 
@@ -827,9 +1372,8 @@
     btn.classList.add("active");
   }
 
-  function renderAll() { renderCombat(); renderTurns(); renderSpells(); renderDeck(); renderSkills(); renderRelics(); renderLevelTab(); }
+  function renderAll() { renderCombat(); renderTurns(); renderSpells(); renderDeck(); renderSkills(); renderGear(); renderLevelTab(); }
   renderAll();
 </script>
 </body>
 </html>
-
