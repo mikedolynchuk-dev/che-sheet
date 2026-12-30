@@ -19,13 +19,13 @@
   .top-bar {
     position: sticky; top: 0; z-index: 50; background: #16181d;
     border-bottom: 1px solid var(--border); padding: 9px 12px;
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    display: flex; flex-direction: column; align-items: stretch;
   }
   .char-title { font-weight: 800; font-size: 14px; color: var(--gold); letter-spacing: 0.3px; }
   .char-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
   .dawn-btn {
     background: #272a33; color: var(--text); border: 1px solid var(--gold);
-    border-radius: 8px; padding: 7px 10px; font-weight: 700; font-size: 11.5px; cursor: pointer;
+    border-radius: 6px; padding: 5px 9px; font-weight: 700; font-size: 11px; cursor: pointer;
   }
   .dawn-btn.active { background: var(--gold); color: #111215; }
   .alert-banner {
@@ -76,12 +76,17 @@
     background: var(--card-alt); border: 1px solid var(--gold); border-radius: 8px;
     padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
   }
-  .timer-pill {
-    background: rgba(16, 185, 129, 0.14); border: 1px solid var(--emerald); color: #d1fae5;
-    border-radius: 6px; padding: 5px 8px; font-size: 11.5px; font-weight: 700;
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
+  .buff-bar {
+    background: var(--card-alt); border-left: 3px solid var(--emerald); border-radius: 6px;
+    padding: 7px 9px; margin-bottom: 6px; font-size: 12px;
   }
-  .timer-pill.ally { border-color: #38bdf8; background: rgba(56, 189, 248, 0.14); color: #e0f2fe; }
+  .buff-bar.ally { border-left-color: #38bdf8; }
+  .buff-bar.dawn { border-left-color: var(--gold); }
+  .buff-bar.aura { border-left-color: #c084fc; }
+  .buff-bar.gear { border-left-color: #60a5fa; }
+  .buff-bar-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; gap: 6px; cursor: pointer; }
+  .dawn-row { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+  .dawn-row:last-child { border-bottom: none; }
   .turn-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
   .t-box {
     aspect-ratio: 1; border: 1px solid var(--gold); border-radius: 4px; background: var(--card-alt);
@@ -125,7 +130,6 @@
   .action-btn { background: var(--gold); color: #111; border: none; border-radius: 6px; padding: 6px 9px; font-weight: 800; font-size: 11px; cursor: pointer; }
   .action-btn.sec { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); }
   .action-btn.em { background: var(--emerald); color: #111; }
-
   .skill-item { border-bottom: 1px solid var(--border); padding: 8px 0; }
   .skill-item:last-child { border-bottom: none; }
   .skill-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding: 2px 0; }
@@ -146,8 +150,13 @@
   .slot-eq { font-size: 13px; font-weight: 800; color: var(--gold); margin-top: 1px; }
   .slot-eq.off { color: var(--muted); font-style: italic; }
   .slot-mech { font-size: 11.5px; color: #e5e7eb; margin-top: 4px; line-height: 1.35; }
-  .charge-dots { display: flex; gap: 5px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
-  .c-dot { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--emerald); background: var(--bg); cursor: pointer; }
+  .ability-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--border);
+  }
+  .ability-lbl { font-size: 11px; font-weight: 700; color: #d1fae5; flex: 1; }
+  .charge-dots { display: flex; gap: 5px; align-items: center; flex-shrink: 0; }
+  .c-dot { width: 21px; height: 21px; border-radius: 50%; border: 1.5px solid var(--emerald); background: var(--bg); cursor: pointer; }
   .c-dot.used { background: var(--emerald); }
   .milestone-pill { background: var(--card-alt); border-left: 3px solid var(--emerald); padding: 6px 8px; border-radius: 5px; font-size: 12px; margin-bottom: 5px; }
   .milestone-pill.locked { border-left-color: var(--border); color: var(--muted); }
@@ -156,11 +165,17 @@
 </head>
 <body>
 <div class="top-bar">
-  <div>
-    <div class="char-title" id="top-title">CHE • LVL 13 (RKV 1)</div>
-    <div class="char-sub" id="top-sub">CL 11 • IL 7 • AC 44 (T16/FF39)</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleDrill('top-lvl-drill')">
+    <div>
+      <div class="char-title" id="top-title">CHE • LEVEL 13 ▾</div>
+      <div class="char-sub" id="top-sub">AC 44 (T16/FF39) • Tap for Class/CL/IL</div>
+    </div>
+    <span style="font-size:11px;color:var(--gold);font-weight:700;" id="top-dawn-badge">Dawn: OFF</span>
   </div>
-  <button class="dawn-btn" id="dawn-toggle" onclick="toggleDawn()">☀️ Dawn Ritual: OFF</button>
+  <div class="drill-box" id="top-lvl-drill" style="margin-top:6px;">
+    <div class="drill-meta" id="top-class-detail">Cleric 7 / Sacred Exorcist 3 / Marshal 1 / Crusader 1 / RKV 1</div>
+    <div id="top-cl-detail">Base CL 11 (15 Dawn) • Dispel DC 30 • IL 7 • Base BAB +9/+4</div>
+  </div>
 </div>
 <div class="alert-banner" id="alert-banner">
   <span id="alert-text">⚠️ Spell Expired</span>
@@ -170,7 +185,7 @@
 <!-- TAB 1: COMBAT & STATS -->
 <div class="tab-page active" id="tab-combat">
   <div class="panel">
-    <div class="panel-header"><span>Combat Round &amp; Swift Actions</span></div>
+    <div class="panel-header"><span>Combat Round &amp; Time Tracker</span></div>
     <div class="round-bar">
       <div>
         <div style="font-size:15px;font-weight:800;color:var(--gold);" id="round-lbl">Out of Combat</div>
@@ -178,12 +193,12 @@
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="action-btn em" onclick="beginCombat()">⚔️ Begin Combat</button>
-        <button class="action-btn" onclick="nextRound()">+1 Round</button>
+        <button class="action-btn" onclick="advanceRounds(1)">+1 Rd</button>
+        <button class="action-btn sec" onclick="advanceRounds(100)">+10 Min</button>
         <button class="action-btn sec" onclick="endCombat()">End</button>
         <button class="action-btn" id="impetus-btn" style="display:none;background:#a855f7;color:#fff;" onclick="useDivineImpetus()">⚡ Impetus (-1T)</button>
       </div>
     </div>
-    <div id="active-timers" style="margin-top:8px;"></div>
   </div>
 
   <div class="panel">
@@ -225,14 +240,21 @@
     <div class="combat-line"><span class="combat-label">Saves (Fort / Ref / Will)</span><span class="combat-val" id="save-val">+23 / +20 / +24</span></div>
     <div class="combat-line"><span class="combat-label">Initiative / AoOs / Speed</span><span class="combat-val" id="misc-val">+31 • 12 AoOs • 30 ft</span></div>
   </div>
-</div>
 
+  <div class="panel">
+    <div class="panel-header"><span>Active Buffs, Dawn Ritual, Auras &amp; Gear</span></div>
+    <div id="combat-buff-stack"></div>
+  </div>
+</div>
 <!-- TAB 2: SPELLS & TURNS -->
 <div class="tab-page" id="tab-spells">
   <div class="panel">
     <div class="panel-header">
-      <span>Turn Undead (<span id="turns-left">86</span> / <span id="turns-max">86</span> Open)</span>
-      <button class="action-btn sec" onclick="resetTurns()">Reset Day</button>
+      <span>Turn Undead (<span id="turns-left">86</span> / <span id="turns-max">86</span>)</span>
+      <div style="display:flex;gap:5px;">
+        <button class="dawn-btn" id="dawn-toggle" onclick="toggleDawn()">☀️ Dawn: OFF</button>
+        <button class="action-btn sec" onclick="resetTurns()">Reset Day</button>
+      </div>
     </div>
     <div class="turn-grid" id="turn-grid"></div>
   </div>
@@ -247,34 +269,38 @@
     <div style="font-size:11px;color:var(--muted);" id="dom-power-lbl">Domain Power: 1/day reroll any single die roll before success/failure is declared.</div>
   </div>
 
-  <div class="panel">
-    <div class="panel-header">
-      <span>Prepared Spells (Tap Name for Rules)</span>
-      <div style="display:flex;gap:5px;">
-        <button class="action-btn sec" onclick="restoreDefaultSpells()">Restore Defaults</button>
-        <button class="action-btn sec" onclick="resetSpells()">Reset Slots</button>
-      </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <span style="font-size:11px;font-weight:800;color:var(--gold);text-transform:uppercase;">Prepared Spells by Level (Tap Name ▾)</span>
+    <div style="display:flex;gap:5px;">
+      <button class="action-btn sec" onclick="restoreDefaultSpells()">Restore Defaults</button>
+      <button class="action-btn sec" onclick="resetSpells()">Reset Slots</button>
     </div>
-    <div id="spell-list"></div>
-    <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
-      <div class="form-row">
-        <input class="form-input" id="new-sp-name" placeholder="Spell name">
-        <select class="form-select" id="new-sp-lvl">
-          <option value="1st (DC 17)">1st (DC 17)</option><option value="2nd (DC 18)">2nd (DC 18)</option>
-          <option value="3rd (DC 19)">3rd (DC 19)</option><option value="4th (DC 20)">4th (DC 20)</option>
-          <option value="5th (DC 21)">5th (DC 21)</option><option value="6th (DC 22)">6th (DC 22)</option>
-          <option value="7th (DC 23)">7th (DC 23)</option><option value="8th (DC 24)">8th (DC 24)</option>
-          <option value="9th (DC 25)">9th (DC 25)</option>
-        </select>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <input class="form-input" id="new-sp-slots" type="number" value="1" min="1" max="6" style="width:65px;">
-        <label style="font-size:11px;color:var(--muted);"><input type="checkbox" id="new-sp-dawn"> Dawn Persist</label>
-        <button class="action-btn" style="margin-left:auto;" onclick="addSpell()">+ Add Spell</button>
-      </div>
+  </div>
+
+  <div id="spell-groups-container"></div>
+
+  <div class="panel">
+    <div class="panel-header"><span>Add Custom Prepared Spell</span></div>
+    <div class="form-row">
+      <input class="form-input" id="new-sp-name" placeholder="Spell name">
+      <select class="form-select" id="new-sp-lvl">
+        <option value="0">0th-Level (DC 16)</option><option value="1">1st-Level (DC 17)</option>
+        <option value="2">2nd-Level (DC 18)</option><option value="3">3rd-Level (DC 19)</option>
+        <option value="4">4th-Level (DC 20)</option><option value="5">5th-Level (DC 21)</option>
+        <option value="6">6th-Level (DC 22)</option><option value="7">7th-Level (DC 23)</option>
+        <option value="8">8th-Level (DC 24)</option><option value="9">9th-Level (DC 25)</option>
+        <option value="10">10th Epic Slot</option><option value="11">11th Epic Slot</option>
+        <option value="12">12th Epic Slot</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <input class="form-input" id="new-sp-slots" type="number" value="1" min="1" max="6" style="width:65px;">
+      <label style="font-size:11px;color:var(--muted);"><input type="checkbox" id="new-sp-dawn"> Dawn Persist</label>
+      <button class="action-btn" style="margin-left:auto;" onclick="addSpell()">+ Add Spell</button>
     </div>
   </div>
 </div>
+
 <!-- TAB 3: CARDS & SKILLS -->
 <div class="tab-page" id="tab-cards">
   <div class="panel">
@@ -282,19 +308,31 @@
       <span>Crusader Draw Deck (<span id="deck-count">5</span> Left)</span>
       <div style="display:flex;gap:5px;">
         <button class="action-btn em" onclick="beginCombat()">Begin</button>
-        <button class="action-btn" onclick="nextRound()">+1 Rd</button>
+        <button class="action-btn" onclick="advanceRounds(1)">+1 Rd</button>
         <button class="action-btn sec" onclick="endCombat()">End</button>
       </div>
     </div>
     <div id="hand-list"></div>
-    <div id="hand-list"></div>
     <div id="item-maneuver-list"></div>
-    <div class="hand-card stance" onclick="toggleDrill('stance-drill')" style="cursor:pointer;">
-      <div class="hc-top"><span>Active Stance: Thicket of Blades</span><span>Lvl 13+</span></div>
-      <div class="hc-sub">Devoted Spirit Stance • Tap for full rules</div>
-      <div class="drill-box" id="stance-drill">
-        <div class="drill-meta">Initiation: Swift Action • Range: Personal • Duration: Stance</div>
-        Any opponent you threaten provokes an Attack of Opportunity whenever they take any movement action, including 5-ft steps and Withdraw actions. Pairs with Combat Reflexes (12 AoOs/rd) and Retribution of Cai-She (+2 AoO hit).
+    <div id="stance-card-box"></div>
+
+    <div style="margin-top:8px;border-top:1px solid var(--border);padding-top:7px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleDrill('deck-builder-box')">
+        <span style="font-size:11px;font-weight:800;color:var(--gold);">KNOWN MANEUVERS &amp; DECK BUILDER (<span id="readied-count">5</span> / <span id="readied-max">5</span>)</span>
+        <span style="font-size:11px;color:var(--muted);">Swap ▾</span>
+      </div>
+      <div class="drill-box" id="deck-builder-box">
+        <div id="known-maneuver-list"></div>
+        <div style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px;">
+          <div class="form-row">
+            <input class="form-input" id="new-man-name" placeholder="New maneuver name">
+            <input class="form-input" id="new-man-type" placeholder="Action (e.g. Swift • 30 ft)">
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input class="form-input" id="new-man-desc" placeholder="Mechanical effect...">
+            <button class="action-btn" onclick="addCustomManeuver()">+ Add</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -414,212 +452,303 @@
   ];
 
   const DEFAULT_SPELLS = [
-    { lvl: "0th (DC 16)", name: "Detect Magic", slots: 2, meta: "Std • 60 ft • Conc (1 min/lvl)", desc: "Detects magical auras in a 60-ft cone." },
-    { lvl: "0th (DC 16)", name: "Light / Guidance / Mending", slots: 4, meta: "Std • Touch • 10 min/lvl or 1 min", desc: "Light: 20-ft radius. Guidance: +1 competence on 1 roll. Mending: repairs 1d4 HP to object." },
-    { lvl: "1st (DC 17)", name: "Divine Favor (P)", slots: 1, dawn: true, durType: "rds", durVal: 10, buffKey: "df", meta: "Std • Personal • 1 min (25 hr Dawn)", desc: "Grants +3 Luck bonus on weapon attack and damage rolls (CL 9+)." },
-    { lvl: "1st (DC 17)", name: "Conviction", slots: 2, targetable: true, durType: "mins", durPerCL: 10, buffKey: "conv", meta: "Std • Touch • 10 min/lvl • Will neg (harmless)", desc: "Grants +3 Morale bonus on all saving throws (+4 at CL 12+)." },
-    { lvl: "1st (DC 17)", name: "Shield of Faith", slots: 2, targetable: true, durType: "mins", durPerCL: 1, buffKey: "sof", meta: "Std • Touch • 1 min/lvl • Will neg (harmless)", desc: "Grants +3 Deflection bonus to AC (+4 at CL 12+, +5 at CL 18+)." },
-    { lvl: "1st (DC 17)", name: "Remove Fear", slots: 1, targetable: true, durType: "mins", durVal: 10, meta: "Std • Close • 10 min • 1 + 1/4 lvls targets", desc: "Suppresses fear effects and grants +4 Morale bonus vs. fear." },
-    { lvl: "1st Domain", name: "Longstrider (Travel)", slots: 1, durType: "mins", durPerCL: 60, buffKey: "ls", meta: "Std • Personal • 1 hr/lvl", desc: "Increases base land speed by +10 ft (Enhancement bonus)." },
-    { lvl: "2nd (DC 18)", name: "Close Wounds", slots: 2, meta: "Immediate • Close • Instant", desc: "Heals 1d4+5 HP immediately (no AoO); prevents lethal damage if target drops below 0 HP." },
-    { lvl: "2nd (DC 18)", name: "Ext. Shield of Faith", slots: 2, targetable: true, durType: "mins", durPerCL: 20, buffKey: "sof", meta: "Std • Touch • 20 min/lvl", desc: "Extended Shield of Faith: +3 Deflection AC (+4 at CL 12+, +5 at CL 18+) for 20 min/lvl." },
-    { lvl: "2nd (DC 18)", name: "Substitute Domain", slots: 1, meta: "Std • Personal • 1 day/lvl", desc: "Swaps your secondary domain (Luck) to another deity domain (Spell or Fate) for 1 day/lvl." },
-    { lvl: "2nd (DC 18)", name: "Silence / Aid", slots: 1, targetable: true, durType: "mins", durPerCL: 1, meta: "Std • Long or Touch • 1 min/lvl", desc: "Silence: 20-ft radius no sound. Aid: +1 Morale atk/fear + 1d8+CL Temp HP." },
-    { lvl: "2nd Domain", name: "Locate Object (Travel)", slots: 1, meta: "Std • Long • 1 min/lvl", desc: "Senses direction of a well-known or clearly visualized object." }
+    { lvlNum: 0, tag: "At-Will Ability", name: "Detect Magic (At-Will)", slots: 0, meta: "Std • 60-ft cone • Conc (1 min/lvl)", desc: "Permanent at-will ability: detects magical auras and school/strength in a 60-ft cone." },
+    { lvlNum: 0, tag: "Cleric Orison", name: "Guidance", slots: 2, targetable: true, durRds: 10, meta: "Std • Touch • 1 min or until discharged", desc: "+1 Competence bonus on a single attack roll, saving throw, or skill check." },
+    { lvlNum: 0, tag: "Cleric Orison", name: "Light", slots: 2, durPerCL: 100, meta: "Std • Touch • 10 min/lvl", desc: "Object sheds bright light in a 20-ft radius (and shadowy illumination out to 40 ft)." },
+    { lvlNum: 0, tag: "Cleric Orison", name: "Mending", slots: 1, meta: "Std • 10 ft • Instant", desc: "Repairs minor breaks, tears, or 1d4 HP of damage to an object." },
+    { lvlNum: 0, tag: "Cleric Orison", name: "Purify Food & Drink", slots: 1, meta: "Std • 10 ft • Instant", desc: "Makes 1 cu. ft./lvl of spoiled, rotten, or poisoned food and water pure and safe." },
+    { lvlNum: 0, tag: "Deck of Many Things", name: "Prestidigitation (DoMT)", slots: 1, durRds: 600, meta: "Std • 10 ft • 1 hr", desc: "Deck of Many Things bonus cantrip: performs minor magical tricks, cleans/soils gear, chills/warms/flavors food, lifts 1 lb." },
+    { lvlNum: 0, tag: "Deck of Many Things", name: "Mage Hand (DoMT)", slots: 1, meta: "Std • Close • Concentration", desc: "Deck of Many Things bonus cantrip: telekinetically moves an unattended nonmagical object weighing up to 5 lbs." },
+    { lvlNum: 0, tag: "Deck of Many Things", name: "Silent Portal (DoMT)", slots: 1, durPerCL: 600, meta: "Std • Close • 1 hr/lvl", desc: "Deck of Many Things bonus cantrip: negates all sound from opening or closing a door, window, gate, or chest." },
+
+    { lvlNum: 1, tag: "1st Cleric", name: "Divine Favor (P)", slots: 1, dawn: true, durRds: 10, buffKey: "df", meta: "Std • Personal • 1 min (25 hr Dawn)", desc: "Grants +3 Luck bonus on weapon attack and damage rolls (CL 9+)." },
+    { lvlNum: 1, tag: "1st Cleric", name: "Conviction", slots: 2, targetable: true, durPerCL: 100, buffKey: "conv", meta: "Std • Touch • 10 min/lvl • Will neg (harmless)", desc: "Grants +3 Morale bonus on all saving throws (+4 at CL 12+)." },
+    { lvlNum: 1, tag: "1st Cleric", name: "Shield of Faith", slots: 2, targetable: true, durPerCL: 10, buffKey: "sof", meta: "Std • Touch • 1 min/lvl • Will neg (harmless)", desc: "Grants +3 Deflection bonus to AC (+4 at CL 12+, +5 at CL 18+)." },
+    { lvlNum: 1, tag: "1st Cleric", name: "Remove Fear", slots: 1, targetable: true, durRds: 100, meta: "Std • Close • 10 min • 1 + 1/4 lvls targets", desc: "Suppresses fear effects and grants +4 Morale bonus vs. fear." },
+    { lvlNum: 1, tag: "1st Travel Domain", name: "Longstrider (Travel)", slots: 1, durPerCL: 600, buffKey: "ls", meta: "Std • Personal • 1 hr/lvl", desc: "Increases base land speed by +10 ft (Enhancement bonus)." },
+
+    { lvlNum: 2, tag: "2nd Cleric", name: "Close Wounds", slots: 2, meta: "Immediate • Close • Instant", desc: "Heals 1d4+5 HP immediately (no AoO); prevents lethal damage if target drops below 0 HP." },
+    { lvlNum: 2, tag: "2nd Cleric", name: "Ext. Shield of Faith", slots: 2, targetable: true, durPerCL: 200, buffKey: "sof", meta: "Std • Touch • 20 min/lvl", desc: "Extended Shield of Faith: +3 Deflection AC (+4 at CL 12+, +5 at CL 18+) for 20 min/lvl." },
+    { lvlNum: 2, tag: "2nd Cleric", name: "Substitute Domain", slots: 1, meta: "Std • Personal • 1 day/lvl", desc: "Swaps your secondary domain (Luck) to another deity domain (Spell or Fate) for 1 day/lvl." },
+    { lvlNum: 2, tag: "2nd Cleric", name: "Silence / Aid", slots: 1, targetable: true, durPerCL: 10, meta: "Std • Long or Touch • 1 min/lvl", desc: "Silence: 20-ft radius no sound. Aid: +1 Morale atk/fear + 1d8+CL Temp HP." },
+    { lvlNum: 2, tag: "2nd Travel Domain", name: "Locate Object (Travel)", slots: 1, meta: "Std • Long • 1 min/lvl", desc: "Senses direction of a well-known or clearly visualized object." }
   ];
   const MORE_SPELLS = [
-    { lvl: "3rd (DC 19)", name: "Mass Lesser Vigor (P)", slots: 1, dawn: true, meta: "Std • 20 ft • 25 hr Dawn", desc: "Up to 5 allies within 20 ft gain Fast Healing 1." },
-    { lvl: "3rd (DC 19)", name: "Ext. Shield Other", slots: 2, targetable: true, durType: "mins", durPerCL: 120, meta: "Std • Close • 2 hr/lvl", desc: "Target gains +1 Deflection AC & +1 Resistance saves; Che takes half of target's HP damage." },
-    { lvl: "3rd (DC 19)", name: "Prayer", slots: 1, durType: "rds", durPerCL: 1, buffKey: "prayer", meta: "Std • 40-ft burst • 1 rd/lvl (80 ft w/ Widen Rod)", desc: "Allies gain +1 Luck to atk, dmg, saves & skills; enemies suffer -1 penalty." },
-    { lvl: "3rd Domain", name: "Fly (Travel)", slots: 1, targetable: true, durType: "mins", durPerCL: 1, meta: "Std • Touch • 1 min/lvl", desc: "Subject flies at 60 ft speed (good maneuverability)." },
-    { lvl: "4th (DC 20)", name: "Recitation (P)", slots: 1, dawn: true, meta: "Std • 60-ft burst • 25 hr Dawn", desc: "Allies gain +2 Luck (+3 if same deity) to AC, attack rolls, and saving throws." },
-    { lvl: "4th (DC 20)", name: "Blessing of Righteous (P)", slots: 1, dawn: true, meta: "Std • 40-ft burst • 25 hr Dawn", desc: "Allies deal +1d6 Holy damage on all melee/ranged attacks; weapons count as Good-aligned." },
-    { lvl: "4th (DC 20)", name: "Divine Power (P)", slots: 1, dawn: true, meta: "Std • Personal • 25 hr Dawn", desc: "Full BAB (+13/+8/+3 at Lvl 13), +6 Enhancement STR (STR 25 / +10 mod), and +1 Temp HP/CL." },
-    { lvl: "4th (DC 20)", name: "Panacea", slots: 1, meta: "Std • Touch • Instant", desc: "Heals 1d8+CL HP and cures blinded, confused, dazed, dazzled, deafened, diseased, exhausted, fatigued, frightened, nauseated, panicked, paralyzed, poisoned, shaken, and sickened." },
-    { lvl: "4th Domain", name: "Dimension Door (Travel)", slots: 1, meta: "Std • Long • Instant", desc: "Teleports Che and touched allies up to 400 ft + 40 ft/CL." },
-    { lvl: "5th (DC 21)", name: "Righteous Wrath (P)", slots: 1, dawn: true, meta: "Std • 30-ft burst • 25 hr Dawn", desc: "Allies gain +1 extra melee attack at full BAB and +3 Morale bonus on melee attack and damage rolls." },
-    { lvl: "5th (DC 21)", name: "Surge of Fortune (P)", slots: 1, dawn: true, meta: "Std • Personal • 25 hr Dawn", desc: "+2 Luck on attacks, saves, skills & checks. Discharge as Immediate Action before rolling for an automatic Natural 20." },
-    { lvl: "5th (DC 21)", name: "Revivify (1k Ruby)", slots: 1, meta: "Std • Touch • Instant (1,000 gp ruby)", desc: "Restores life to a creature slain within 1 round at -1 HP with zero level or Con loss." },
-    { lvl: "5th Domain", name: "Teleport (Travel)", slots: 1, meta: "Std • Personal/Touch • Instant", desc: "Instantly transports Che and allies up to 100 miles/CL." },
-    { lvl: "6th (DC 22)", name: "Aspect of the Deity (P)", slots: 1, dawn: true, minLvl: 14, meta: "Std • Personal • 25 hr Dawn (Lvl 14+)", desc: "60-ft Fly (good), +4 CHA, +4 CON, +2 INT, Acid/Cold/Elec Resist 10, Darkvision 60 ft." },
-    { lvl: "6th (DC 22)", name: "Heroes' Feast", slots: 1, minLvl: 14, meta: "10 min • 12-hr Feast (Lvl 14+)", desc: "Immune to poison & fear, +1 Morale atk & Will saves, 1d8 + CL/2 Temp HP." },
-    { lvl: "6th Domain", name: "Find the Path (Travel)", slots: 1, minLvl: 14, meta: "3 rds • Touch • 10 min/lvl", desc: "Shows shortest, most direct physical route to a specified destination." }
-  ];
+    { lvlNum: 3, tag: "3rd Cleric", name: "Mass Lesser Vigor (P)", slots: 1, dawn: true, meta: "Std • 20 ft • 25 hr Dawn", desc: "Up to 5 allies within 20 ft gain Fast Healing 1." },
+    { lvlNum: 3, tag: "3rd Cleric", name: "Ext. Shield Other", slots: 2, targetable: true, durPerCL: 1200, meta: "Std • Close • 2 hr/lvl", desc: "Target gains +1 Deflection AC & +1 Resistance saves; Che takes half of target's HP damage." },
+    { lvlNum: 3, tag: "3rd Cleric", name: "Prayer", slots: 1, durPerCL: 1, buffKey: "prayer", meta: "Std • 40-ft burst • 1 rd/lvl (80 ft w/ Widen Rod)", desc: "Allies gain +1 Luck to atk, dmg, saves & skills; enemies suffer -1 penalty." },
+    { lvlNum: 3, tag: "3rd Travel Domain", name: "Fly (Travel)", slots: 1, targetable: true, durPerCL: 10, meta: "Std • Touch • 1 min/lvl", desc: "Subject flies at 60 ft speed (good maneuverability)." },
 
+    { lvlNum: 4, tag: "4th Cleric", name: "Recitation (P)", slots: 1, dawn: true, meta: "Std • 60-ft burst • 25 hr Dawn", desc: "Allies gain +2 Luck (+3 if same deity) to AC, attack rolls, and saving throws." },
+    { lvlNum: 4, tag: "4th Cleric", name: "Blessing of Righteous (P)", slots: 1, dawn: true, meta: "Std • 40-ft burst • 25 hr Dawn", desc: "Allies deal +1d6 Holy damage on all melee/ranged attacks; weapons count as Good-aligned." },
+    { lvlNum: 4, tag: "4th Cleric", name: "Divine Power (P)", slots: 1, dawn: true, meta: "Std • Personal • 25 hr Dawn", desc: "Full BAB (+13/+8/+3 at Lvl 13), +6 Enhancement STR (STR 25 / +10 mod), and +1 Temp HP/CL." },
+    { lvlNum: 4, tag: "4th Cleric", name: "Panacea", slots: 1, meta: "Std • Touch • Instant", desc: "Heals 1d8+CL HP and cures blinded, confused, dazed, dazzled, deafened, diseased, exhausted, fatigued, frightened, nauseated, panicked, paralyzed, poisoned, shaken, and sickened." },
+    { lvlNum: 4, tag: "4th Travel Domain", name: "Dimension Door (Travel)", slots: 1, meta: "Std • Long • Instant", desc: "Teleports Che and touched allies up to 400 ft + 40 ft/CL." },
+
+    { lvlNum: 5, tag: "5th Cleric", name: "Righteous Wrath (P)", slots: 1, dawn: true, meta: "Std • 30-ft burst • 25 hr Dawn", desc: "Allies gain +1 extra melee attack at full BAB and +3 Morale bonus on melee attack and damage rolls." },
+    { lvlNum: 5, tag: "5th Cleric", name: "Surge of Fortune (P)", slots: 1, dawn: true, meta: "Std • Personal • 25 hr Dawn", desc: "+2 Luck on attacks, saves, skills & checks. Discharge as Immediate Action before rolling for an automatic Natural 20." },
+    { lvlNum: 5, tag: "5th Cleric", name: "Revivify (1k Ruby)", slots: 1, meta: "Std • Touch • Instant (1,000 gp ruby)", desc: "Restores life to a creature slain within 1 round at -1 HP with zero level or Con loss." },
+    { lvlNum: 5, tag: "5th Travel Domain", name: "Teleport (Travel)", slots: 1, meta: "Std • Personal/Touch • Instant", desc: "Instantly transports Che and allies up to 100 miles/CL." },
+
+    { lvlNum: 6, tag: "6th Cleric", name: "Aspect of the Deity (P)", slots: 1, dawn: true, minLvl: 14, meta: "Std • Personal • 25 hr Dawn (Lvl 14+)", desc: "60-ft Fly (good), +4 CHA, +4 CON, +2 INT, Acid/Cold/Elec Resist 10, Darkvision 60 ft." },
+    { lvlNum: 6, tag: "6th Cleric", name: "Heroes' Feast", slots: 1, minLvl: 14, meta: "10 min • 12-hr Feast (Lvl 14+)", desc: "Immune to poison & fear, +1 Morale atk & Will saves, 1d8 + CL/2 Temp HP." },
+    { lvlNum: 6, tag: "6th Travel Domain", name: "Find the Path (Travel)", slots: 1, minLvl: 14, meta: "3 rds • Touch • 10 min/lvl", desc: "Shows shortest, most direct physical route to a specified destination." },
+
+    { lvlNum: 7, tag: "7th Cleric", name: "Holy Word / Gr. Restoration", slots: 2, minLvl: 16, meta: "Std • 40-ft burst or Touch", desc: "Holy Word: banishes, paralyzes, blinds, or deafens non-Good foes based on HD vs. CL. Gr. Restoration: dispels all negative levels & ability drain." },
+    { lvlNum: 8, tag: "8th Cleric", name: "Antimagic Field / Gr. Spell Immunity", slots: 2, minLvl: 19, meta: "Std • 10-ft rad or Touch", desc: "Antimagic Field: suppresses all magic in 10-ft radius. Gr. Spell Immunity: total immunity to 1 spell per 4 CL (up to 8th lvl)." },
+    { lvlNum: 9, tag: "9th Cleric", name: "Miracle / Mass Heal", slots: 2, minLvl: 22, meta: "Std • Variable or Close", desc: "Miracle: duplicates any Cleric spell up to 8th, any other spell up to 7th, or requests divine intervention. Mass Heal: heals 10 HP/CL (max 250) + cures conditions." },
+    { lvlNum: 9, tag: "9th Travel Domain", name: "Foresight (Travel)", slots: 1, minLvl: 22, durPerCL: 100, meta: "Std • Personal/Touch • 10 min/lvl", desc: "Never surprised or flat-footed; grants +2 Insight bonus to AC and Reflex saves." },
+    { lvlNum: 10, tag: "10th Epic Slot", name: "Epic Slot (Free Persist 4th / Q-Heal)", slots: 1, minLvl: 26, meta: "Improved Spell Capacity (10th) • Lvl 26+", desc: "Prepares Persistent Divine Power/Recitation (saves 7 Dawn Turns), Extended Foresight (20 min/lvl), or Quickened Heal." },
+    { lvlNum: 11, tag: "11th Epic Slot", name: "Epic Slot (Free Persist 5th / Q-7th)", slots: 1, minLvl: 27, meta: "Improved Spell Capacity (11th) • Lvl 27+", desc: "Prepares Persistent Righteous Wrath (saves 7 Dawn Turns) or Quickened 7th-level spells (Holy Word)." },
+    { lvlNum: 12, tag: "12th Epic Slot", name: "Epic Slot (Free Persist 6th / Q-8th)", slots: 1, minLvl: 29, meta: "Improved Spell Capacity (12th) • Lvl 29+", desc: "Prepares Persistent Aspect of the Deity (saves 7 Dawn Turns) or Quickened 8th-level spells." }
+  ];
   const DOMAIN_SPELLS = {
     luck: {
       power: "Domain Power: 1/day reroll any single die roll before success/failure is declared.",
       spells: [
-        { lvl: "3rd Sec. Domain", name: "Protection from Energy (Luck)", slots: 1, targetable: true, durType: "mins", durPerCL: 10, meta: "Std • Touch • 10 min/lvl", desc: "Absorbs 12 pts/CL (up to 120) of one chosen energy type." },
-        { lvl: "4th Sec. Domain", name: "Freedom of Movement (Luck)", slots: 1, targetable: true, durType: "mins", durPerCL: 10, meta: "Std • Touch • 10 min/lvl", desc: "Target moves and attacks normally regardless of grapples, paralysis, Web, Solid Fog, or Slow." }
+        { lvlNum: 3, tag: "3rd Luck Domain", name: "Protection from Energy (Luck)", slots: 1, targetable: true, durPerCL: 100, meta: "Std • Touch • 10 min/lvl", desc: "Absorbs 12 pts/CL (up to 120) of one chosen energy type." },
+        { lvlNum: 4, tag: "4th Luck Domain", name: "Freedom of Movement (Luck)", slots: 1, targetable: true, durPerCL: 100, meta: "Std • Touch • 10 min/lvl", desc: "Target moves and attacks normally regardless of grapples, paralysis, Web, Solid Fog, or Slow." }
       ]
     },
     spell: {
       power: "Domain Power: +2 on Concentration & Spellcraft checks. (Swapped via Substitute Domain)",
       spells: [
-        { lvl: "1st Sec. Domain", name: "Mage Armor (Spell)", slots: 1, targetable: true, durType: "mins", durPerCL: 60, meta: "Std • Touch • 1 hr/lvl", desc: "Grants +4 Armor bonus to AC (applies vs. incorporeal touch attacks)." },
-        { lvl: "2nd Sec. Domain", name: "Silence (Spell)", slots: 1, durType: "rds", durPerCL: 10, meta: "Std • Long • 1 min/lvl (10 rds/lvl)", desc: "20-ft radius emanation blocks all sound, verbal spellcasting, and sonic effects." },
+        { lvlNum: 1, tag: "1st Spell Domain", name: "Mage Armor (Spell)", slots: 1, targetable: true, durPerCL: 600, meta: "Std • Touch • 1 hr/lvl", desc: "Grants +4 Armor bonus to AC (applies vs. incorporeal touch attacks)." },
+        { lvlNum: 2, tag: "2nd Spell Domain", name: "Silence (Spell)", slots: 1, durPerCL: 10, meta: "Std • Long • 1 min/lvl (10 rds/lvl)", desc: "20-ft radius emanation blocks all sound, verbal spellcasting, and sonic effects." },
         {
-          lvl: "3rd Sec. Domain", name: "Anyspell", slots: 1, anyspellKey: "minor",
+          lvlNum: 3, tag: "3rd Spell Domain", name: "Anyspell", slots: 1, anyspellKey: "minor",
           choices: [
-            { label: "Wraithstrike (2nd)", durType: "rds", durVal: 1, buffKey: "ws", meta: "Swift • Personal • 1 rd", desc: "All melee attacks this round resolve as melee touch attacks, ignoring armor, shield, and natural armor bonuses." },
-            { label: "Mirror Image (2nd)", durType: "mins", durPerCL: 1, meta: "Std • Personal • 1 min/lvl", desc: "Creates 1d4 + 1 per 3 CL (max 8) illusory decoys that absorb attacks." },
-            { label: "Glitterdust (2nd)", durType: "rds", durPerCL: 1, meta: "Std • Medium (10-ft rad) • 1 rd/lvl • Will neg", desc: "Blinds creatures in 10-ft burst and outlines invisible creatures (-40 Hide)." },
-            { label: "Heroics (2nd)", targetable: true, durType: "mins", durPerCL: 10, meta: "Std • Touch • 10 min/lvl", desc: "Grants target 1 Fighter bonus feat they qualify for (e.g., Blind-Fight, Cleave, Dodge)." },
-            { label: "Blur (2nd)", targetable: true, durType: "mins", durPerCL: 1, meta: "Std • Touch • 1 min/lvl", desc: "Grants subject 20% concealment miss chance against all attacks." }
+            { label: "Wraithstrike (2nd)", durRds: 1, buffKey: "ws", meta: "Swift • Personal • 1 rd", desc: "All melee attacks this round resolve as melee touch attacks, ignoring armor, shield, and natural armor bonuses." },
+            { label: "Mirror Image (2nd)", durPerCL: 10, meta: "Std • Personal • 1 min/lvl", desc: "Creates 1d4 + 1 per 3 CL (max 8) illusory decoys that absorb attacks." },
+            { label: "Glitterdust (2nd)", durPerCL: 1, meta: "Std • Medium (10-ft rad) • 1 rd/lvl • Will neg", desc: "Blinds creatures in 10-ft burst and outlines invisible creatures (-40 Hide)." },
+            { label: "Heroics (2nd)", targetable: true, durPerCL: 100, meta: "Std • Touch • 10 min/lvl", desc: "Grants target 1 Fighter bonus feat they qualify for (e.g., Blind-Fight, Cleave, Dodge)." },
+            { label: "Blur (2nd)", targetable: true, durPerCL: 10, meta: "Std • Touch • 1 min/lvl", desc: "Grants subject 20% concealment miss chance against all attacks." }
           ]
         },
-        { lvl: "4th Sec. Domain", name: "Rary's Mnemonic Enhancer (Spell)", slots: 1, meta: "10 min • Personal • Instant", desc: "Prepares up to 3 additional spell levels (0th–3rd) OR retains a spell of up to 3rd level cast within the last round." },
-        { lvl: "5th Sec. Domain", name: "Break Enchantment (Spell)", slots: 1, meta: "1 min • Close • Instant • 1 target/lvl", desc: "Frees targets from enchantments, transmutations, curses, and petrification (1d20 + CL vs. DC 11 + effect CL)." },
+        { lvlNum: 4, tag: "4th Spell Domain", name: "Rary's Mnemonic Enhancer (Spell)", slots: 1, meta: "10 min • Personal • Instant", desc: "Prepares up to 3 additional spell levels (0th–3rd) OR retains a spell of up to 3rd level cast within the last round." },
+        { lvlNum: 5, tag: "5th Spell Domain", name: "Break Enchantment (Spell)", slots: 1, meta: "1 min • Close • Instant • 1 target/lvl", desc: "Frees targets from enchantments, transmutations, curses, and petrification (1d20 + CL vs. DC 11 + effect CL)." },
         {
-          lvl: "6th Sec. Domain", name: "Greater Anyspell", slots: 1, minLvl: 14, anyspellKey: "greater",
+          lvlNum: 6, tag: "6th Spell Domain", name: "Greater Anyspell", slots: 1, minLvl: 14, anyspellKey: "greater",
           choices: [
-            { label: "Polymorph (4th)", targetable: true, durType: "mins", durPerCL: 1, meta: "Std • Touch • 1 min/lvl", desc: "Transforms willing target into another form (up to 15 HD), gaining physical stats and natural attacks." },
-            { label: "Wall of Force (5th)", durType: "rds", durPerCL: 1, meta: "Std • Close • 1 rd/lvl", desc: "Creates an invisible, indestructible barrier immune to all damage and Dispel Magic." },
-            { label: "Mass Fly (3rd)", durType: "mins", durPerCL: 10, meta: "Std • Close (1 ally/lvl) • 10 min/lvl", desc: "Grants 60-ft fly speed (good maneuverability) to up to 1 ally per Caster Level." },
-            { label: "Greater Invisibility (4th)", targetable: true, durType: "rds", durPerCL: 1, meta: "Std • Personal/Touch • 1 rd/lvl", desc: "Subject remains invisible even while attacking or casting spells (50% total concealment)." },
-            { label: "Overland Flight (5th)", durType: "mins", durPerCL: 60, meta: "Std • Personal • 1 hr/lvl", desc: "Grants 40-ft fly speed (average) for 1 hr/lvl for long-distance travel." }
+            { label: "Polymorph (4th)", targetable: true, durPerCL: 10, meta: "Std • Touch • 1 min/lvl", desc: "Transforms willing target into another form (up to 15 HD), gaining physical stats and natural attacks." },
+            { label: "Wall of Force (5th)", durPerCL: 1, meta: "Std • Close • 1 rd/lvl", desc: "Creates an invisible, indestructible barrier immune to all damage and Dispel Magic." },
+            { label: "Mass Fly (3rd)", durPerCL: 100, meta: "Std • Close (1 ally/lvl) • 10 min/lvl", desc: "Grants 60-ft fly speed (good maneuverability) to up to 1 ally per Caster Level." },
+            { label: "Greater Invisibility (4th)", targetable: true, durPerCL: 1, meta: "Std • Personal/Touch • 1 rd/lvl", desc: "Subject remains invisible even while attacking or casting spells (50% total concealment)." },
+            { label: "Overland Flight (5th)", durPerCL: 600, meta: "Std • Personal • 1 hr/lvl", desc: "Grants 40-ft fly speed (average) for 1 hr/lvl for long-distance travel." }
           ]
         }
       ]
     },
-
+    fate: {
+      power: "Domain Power: Uncanny Dodge (Retains DEX bonus to AC even when flat-footed). (Swapped via Substitute Domain)",
+      spells: [
+        { lvlNum: 3, tag: "3rd Fate Domain", name: "Bestow Curse (Fate)", slots: 1, meta: "Std • Touch • Permanent • Will neg", desc: "-6 to an ability score, -4 on attacks/saves/checks, or 50% chance to lose action each turn." },
+        { lvlNum: 4, tag: "4th Fate Domain", name: "Status (Fate)", slots: 1, meta: "Std • Touch • 1 hr/lvl", desc: "Monitors location and HP/condition status of allies." }
+      ]
+    }
   };
 
+  const STANCE_DEFS = [
+    { name: "Thicket of Blades (Default)", tag: "Devoted Spirit 3rd • Lvl 13+", meta: "Initiation: Swift Action • Range: Personal • Duration: Stance", desc: "Any opponent you threaten provokes an Attack of Opportunity whenever they take any movement action, including 5-ft steps and Withdraw actions. Pairs with Combat Reflexes (12 AoOs/rd) and Retribution of Cai-She (+2 AoO hit)." },
+    { name: "Iron Guard's Glare", tag: "Devoted Spirit 1st • Lvl 13+", meta: "Initiation: Swift Action • Range: Melee Threat • Duration: Stance", desc: "Any enemy you threaten takes a -4 penalty on attack rolls against any target other than Che." },
+    { name: "Immortal Fortitude (Lvl 22+)", tag: "Devoted Spirit 8th • IL 16", minLvl: 22, meta: "Initiation: Swift Action • Range: Personal • Duration: Stance", desc: "While not flat-footed, whenever an attack or spell reduces Che to 0 HP or less, make a Fortitude save (DC = damage dealt) to survive at 1 HP instead." }
+  ];
+
   const DEFAULT_MANEUVERS = [
-    { id: "wrt", name: "White Raven Tactics (Deck)", type: "Swift • 10 ft", meta: "Initiation: Swift Action • Range: 10 ft • Duration: Instant", desc: "Choose 1 ally within 10 ft. Their Initiative immediately becomes Che's Initiative - 1, granting them a complete extra turn right after Che finishes. Cannot target yourself." },
-    { id: "surge", name: "Divine Surge", type: "Std Strike", meta: "Initiation: Standard Action • Range: Melee • Duration: Instant", desc: "Make a single melee attack. If it hits, deal an extra +8d8 bonus damage in addition to weapon, STR, Morale, Luck, and +1d6 Holy damage." },
-    { id: "rev", name: "Revitalizing Strike", type: "Std Strike", meta: "Initiation: Standard Action • Range: Melee / 30 ft • Duration: Instant", desc: "Make a single melee attack. If it hits a foe with an opposing alignment, Che or 1 ally within 30 ft immediately heals 3d6 + IL HP." },
-    { id: "sb", name: "Shield Block", type: "Immed Counter", meta: "Initiation: Immediate Action • Range: Adjacent • Duration: Instant", desc: "When an adjacent ally is attacked, grant them a +4 Shield bonus to AC (plus your shield's enhancement bonus) against that attack." },
-    { id: "ts", name: "Tactical Strike", type: "Std Strike", meta: "Initiation: Standard Action • Range: Melee • Duration: Instant", desc: "Make a melee attack dealing +2d6 extra damage. Every ally adjacent to you or the target may immediately take a free 5-ft step without provoking AoOs." }
+    { id: "wrt", name: "White Raven Tactics (Deck)", type: "Swift • 10 ft", defaultReadied: true, meta: "Initiation: Swift Action • Range: 10 ft • Duration: Instant", desc: "Choose 1 ally within 10 ft. Their Initiative immediately becomes Che's Initiative - 1, granting them a complete extra turn right after Che finishes. Cannot target yourself." },
+    { id: "surge", name: "Divine Surge", type: "Std Strike", defaultReadied: true, meta: "Initiation: Standard Action • Range: Melee • Duration: Instant", desc: "Make a single melee attack. If it hits, deal an extra +8d8 bonus damage in addition to weapon, STR, Morale, Luck, and +1d6 Holy damage." },
+    { id: "rev", name: "Revitalizing Strike", type: "Std Strike", defaultReadied: true, meta: "Initiation: Standard Action • Range: Melee / 30 ft • Duration: Instant", desc: "Make a single melee attack. If it hits a foe with an opposing alignment, Che or 1 ally within 30 ft immediately heals 3d6 + IL HP." },
+    { id: "sb", name: "Shield Block", type: "Immed Counter", defaultReadied: true, meta: "Initiation: Immediate Action • Range: Adjacent • Duration: Instant", desc: "When an adjacent ally is attacked, grant them a +4 Shield bonus to AC (plus your shield's enhancement bonus) against that attack." },
+    { id: "ts", name: "Tactical Strike", type: "Std Strike", defaultReadied: true, meta: "Initiation: Standard Action • Range: Melee • Duration: Instant", desc: "Make a melee attack dealing +2d6 extra damage. Every ally adjacent to you or the target may immediately take a free 5-ft step without provoking AoOs." },
+    { id: "cloak", name: "Cloak of Deception", type: "Swift Boost", defaultReadied: false, meta: "Initiation: Swift Action • Range: Personal • Duration: End of Turn", desc: "Turns Che invisible (as Greater Invisibility—does not break when attacking!) until the end of your current turn, granting 50% total concealment and denying enemies DEX to AC." },
+    { id: "stride", name: "Shadow Stride (Lvl 15+)", type: "Move • 50 ft", minLvl: 15, defaultReadied: false, meta: "Initiation: Move Action • Range: 50 ft • Teleportation", desc: "Teleport up to 50 ft to any spot in line of sight and line of effect. Triggers Shadow Pounce Full Attack at RKV 10 (Lvl 22+)." },
+    { id: "rally", name: "Rallying Strike (Lvl 17+)", type: "Std Strike • 30 ft", minLvl: 17, defaultReadied: false, meta: "Initiation: Standard Action • Range: Melee / 30 ft • Duration: Instant", desc: "Melee attack deals +3d6 bonus damage and heals Che plus all allies within 30 ft for 3d6 + IL HP." },
+    { id: "blink", name: "Shadow Blink (Lvl 20+)", type: "Swift • 50 ft", minLvl: 20, defaultReadied: false, meta: "Initiation: Swift Action • Range: 50 ft • Teleportation", desc: "Teleport up to 50 ft to any spot in line of sight and line of effect. Triggers Shadow Pounce Full Attack at RKV 10 (Lvl 22+)." }
   ];
   const SLOT_DEFS = [
     {
       id: "banner", label: "Back Standard (Slotless — Epic)", defaultIdx: 0,
       options: [
-        { name: "War Standard of Cai-She (UNATTUNED)", unattuned: true, mech: "Requires Epic attunement before aura effects activate.", charges: 0 },
-        { name: "War Standard of Cai-She (Attuned: Motivate Attack)", majorAtk: 4, mech: "30 ft: continuous Freedom of Movement + Fear/Mind-Control immunity. 120 ft: +4 Circumstance to all melee attack rolls.", charges: 0 },
-        { name: "War Standard of Cai-She (Attuned: Motivate Urgency)", majorSpd: 20, mech: "30 ft: continuous Freedom of Movement + Fear/Mind-Control immunity. 120 ft: +20 ft Circumstance bonus to land speed.", charges: 0 }
+        { name: "War Standard of Cai-She (UNATTUNED)", unattuned: true, mech: "Requires Epic attunement before aura effects activate.", abilities: [] },
+        { name: "War Standard of Cai-She (Attuned: Motivate Attack)", majorAtk: 4, mech: "30 ft: continuous Freedom of Movement + Fear/Mind-Control immunity. 120 ft: +4 Circumstance to all melee attack rolls.", abilities: [] },
+        { name: "War Standard of Cai-She (Attuned: Motivate Urgency)", majorSpd: 20, mech: "30 ft: continuous Freedom of Movement + Fear/Mind-Control immunity. 120 ft: +20 ft Circumstance bonus to land speed.", abilities: [] }
       ]
     },
     {
       id: "head", label: "Head / Crown", defaultIdx: 0,
       options: [
-        { name: "Cai-She's Authority", bicorne: true, mech: "120 ft Motivate Dex; +5 untyped Cha checks; +2 Morale ranged/saves/skills (100 ft); 1/enc Order Forged from Chaos; at-will Disguise Self; 3 chg/day Swift cast (up to 4th lvl).", charges: 3 },
-        { name: "Unequipped", mech: "No Head item equipped.", charges: 0 }
+        {
+          name: "Cai-She's Authority", bicorne: true,
+          mech: "120 ft Motivate Dex; +5 untyped Cha checks; +2 Morale ranged/saves/skills (100 ft); at-will Disguise Self.",
+          abilities: [
+            { label: "Swift Spell Pool (up to 4th lvl, 3/day)", count: 3 },
+            { label: "Order Forged from Chaos (1/Enc)", count: 1, enc: true }
+          ]
+        },
+        { name: "Unequipped", mech: "No Head item equipped.", abilities: [] }
       ]
     },
     {
       id: "face", label: "Face / Brow", defaultIdx: 0,
       options: [
-        { name: "Cai-She's Reassurance", spot: 2, mech: "+2 Spot; 1/day Immed negate stun/daze/confuse; 3 chg/day Darkvision (1), See Invis (2), True Seeing (3).", charges: 4 },
-        { name: "Third Eye Freedom", mech: "1/day Swift Action Freedom of Movement for 10 minutes.", charges: 1 },
-        { name: "Unequipped", mech: "No Brow item equipped.", charges: 0 }
+        {
+          name: "Cai-She's Reassurance", spot: 2, mech: "+2 Spot checks.",
+          abilities: [
+            { label: "Negate Stun / Daze / Confuse (Immed 1/day)", count: 1 },
+            { label: "Vision Pool — Darkvision (1), See Invis (2), True Seeing (3)", count: 3 }
+          ]
+        },
+        { name: "Third Eye Freedom", mech: "Swift Action Freedom of Movement (10 min).", abilities: [{ label: "Freedom of Movement (Swift 1/day)", count: 1 }] },
+        { name: "Unequipped", mech: "No Brow item equipped.", abilities: [] }
       ]
     },
     {
       id: "earR", label: "Right Ear", defaultIdx: 0,
       options: [
-        { name: "Earring of Pale Green Prism", compAll: 1, mech: "+1 Competence on all attacks, saves, skills, and ability checks.", charges: 0 },
-        { name: "Unequipped", mech: "No Right Ear item equipped.", charges: 0 }
+        { name: "Earring of Pale Green Prism", compAll: 1, mech: "+1 Competence on all attacks, saves, skills, and ability checks.", abilities: [] },
+        { name: "Unequipped", mech: "No Right Ear item equipped.", abilities: [] }
       ]
     },
     {
       id: "earL", label: "Left Ear", defaultIdx: 0,
       options: [
-        { name: "Whisper of the Divine", insightAC: 1, bonusCL: 1, mech: "+1 Insight AC (Normal, Touch, Flat-Footed) and +1 Caster Level.", charges: 0 },
-        { name: "Unequipped", mech: "No Left Ear item equipped.", charges: 0 }
+        { name: "Whisper of the Divine", insightAC: 1, bonusCL: 1, mech: "+1 Insight AC (Normal, Touch, Flat-Footed) and +1 Caster Level.", abilities: [] },
+        { name: "Unequipped", mech: "No Left Ear item equipped.", abilities: [] }
       ]
     },
     {
       id: "neck", label: "Throat / Neck", defaultIdx: 0,
       options: [
-        { name: "Ritual Beads of Devotion", natAC: 5, mech: "+5 Enhancement Natural Armor; gas/underwater immune; 1/day Bead of Karma (+4 CL 10m), Bead of Healing, Bead of Smiting, 1/day Swift tumble-free move.", charges: 4 },
-        { name: "Unequipped", mech: "No Throat item equipped.", charges: 0 }
+        {
+          name: "Ritual Beads of Devotion", natAC: 5, mech: "+5 Enhancement Natural Armor; immune to inhaled gas & underwater suffocation.",
+          abilities: [
+            { label: "Bead of Karma (+4 CL for 10 min, 1/day)", count: 1 },
+            { label: "Bead of Healing (Cure Serious, 1/day)", count: 1 },
+            { label: "Bead of Smiting (Chaos Hammer, 1/day)", count: 1 },
+            { label: "Swift Tumble-Free Move (1/day)", count: 1 }
+          ]
+        },
+        { name: "Unequipped", mech: "No Throat item equipped.", abilities: [] }
       ]
     },
     {
       id: "cloak", label: "Shoulders / Cloak", defaultIdx: 0,
       options: [
-        { name: "Bodiless Soul of Cai-She", cha: 6, mech: "+6 Enhancement CHA; 20% permanent concealment miss chance; 1/day reroll any d20; 3/day Immed concealment + 10-ft blink.", charges: 4 },
-        { name: "Unequipped", mech: "No Cloak item equipped.", charges: 0 }
+        {
+          name: "Bodiless Soul of Cai-She", cha: 6, mech: "+6 Enhancement CHA; permanent 20% concealment miss chance.",
+          abilities: [
+            { label: "Reroll Any Single d20 (1/day)", count: 1 },
+            { label: "Immed Concealment + 10-ft Blink (3/day)", count: 3 }
+          ]
+        },
+        { name: "Unequipped", mech: "No Cloak item equipped.", abilities: [] }
       ]
     },
     {
       id: "armor", label: "Body / Armor", defaultIdx: 0,
       options: [
-        { name: "+5 Mithral Breastplate", armorAC: 10, mech: "+10 Armor AC (Max Dex +5, 0 ACP, Light armor).", charges: 0 },
-        { name: "Unequipped", mech: "No Armor equipped (uncaps DEX to AC).", charges: 0 }
+        { name: "+5 Mithral Breastplate", armorAC: 10, mech: "+10 Armor AC (Max Dex +5, 0 ACP, Light armor).", abilities: [] },
+        { name: "Unequipped", mech: "No Armor equipped (uncaps DEX to AC).", abilities: [] }
       ]
     },
     {
       id: "torso", label: "Torso / Chest", defaultIdx: 0,
       options: [
-        { name: "Embrace of Cai-She", resSave: 5, conc: 5, mech: "+5 Resistance on all saving throws; +5 Competence on Concentration checks.", charges: 0 },
-        { name: "Unequipped", mech: "No Torso item equipped.", charges: 0 }
+        { name: "Embrace of Cai-She", resSave: 5, conc: 5, mech: "+5 Resistance on all saving throws; +5 Competence on Concentration checks.", abilities: [] },
+        { name: "Unequipped", mech: "No Torso item equipped.", abilities: [] }
       ]
     },
     {
       id: "arms", label: "Arms / Wrists", defaultIdx: 0,
       options: [
-        { name: "Retribution of Cai-She", mech: "+2 Competence AoO attack rolls; 2/day Free extra AoO; 2/day Immed free melee attack when missed.", charges: 4 },
-        { name: "Bracers of Arcane Freedom", mech: "Ignore somatic components 2/day; +4 grapple escape.", charges: 2 },
-        { name: "Unequipped", mech: "No Arms item equipped.", charges: 0 }
+        {
+          name: "Retribution of Cai-She", mech: "+2 Competence on AoO attack rolls.",
+          abilities: [
+            { label: "Free Extra AoO (2/day)", count: 2 },
+            { label: "Immed Free Melee Attack When Missed (2/day)", count: 2 }
+          ]
+        },
+        { name: "Bracers of Arcane Freedom", mech: "+4 grapple escape.", abilities: [{ label: "Ignore Somatic Components (2/day)", count: 2 }] },
+        { name: "Unequipped", mech: "No Arms item equipped.", abilities: [] }
       ]
     },
     {
       id: "hands", label: "Hands / Gloves", defaultIdx: 0,
       options: [
-        { name: "Touch of the Divine", dex: 6, mech: "+6 Enhancement DEX; Free-Action store/retrieve held item; melee ignores incorporeal miss chance +1d6 dmg.", charges: 0 },
-        { name: "Unequipped", mech: "No Gloves equipped.", charges: 0 }
+        { name: "Touch of the Divine", dex: 6, mech: "+6 Enhancement DEX; Free-Action store/retrieve held item; melee ignores incorporeal miss chance +1d6 dmg.", abilities: [] },
+        { name: "Unequipped", mech: "No Gloves equipped.", abilities: [] }
       ]
     },
     {
       id: "waist", label: "Waist / Belt", defaultIdx: 0,
       options: [
-        { name: "Belt of Battle", compInit: 2, mech: "+2 Competence Initiative; 3 chg/day Swift extra Move (1), Standard (2), or Full-Round (3) action.", charges: 3 },
-        { name: "Healing Belt", mech: "+2 Heal; 3 chg/day Standard touch heals 2d8 (1), 3d8 (2), or 4d8 (3).", charges: 3 },
-        { name: "Unequipped", mech: "No Belt equipped.", charges: 0 }
+        {
+          name: "Belt of Battle", compInit: 2, mech: "+2 Competence Initiative.",
+          abilities: [{ label: "Swift Action Pool — Move (1), Std (2), Full-Rd (3)", count: 3 }]
+        },
+        {
+          name: "Healing Belt", mech: "+2 Competence Heal checks.",
+          abilities: [{ label: "Standard Touch Heal — 2d8 (1), 3d8 (2), 4d8 (3)", count: 3 }]
+        },
+        { name: "Unequipped", mech: "No Belt equipped.", abilities: [] }
       ]
     },
     {
       id: "ringL", label: "Left Ring", defaultIdx: 0,
       options: [
-        { name: "Loop of the Intangible", mech: "Auto-counters Gr. Dispel Magic + 2nd spell; +4 CL vs dispels (DC 30+); 60-ft spell alert; 1/day Immed counter or redirect spell.", charges: 1 },
-        { name: "Unequipped", mech: "No Left Ring equipped.", charges: 0 }
+        {
+          name: "Loop of the Intangible", mech: "Auto-counters Gr. Dispel Magic + 2nd spell; +4 CL vs dispels (DC 30+); 60-ft spell alert.",
+          abilities: [{ label: "Immed Counter or Redirect Spell (1/day)", count: 1 }]
+        },
+        { name: "Unequipped", mech: "No Left Ring equipped.", abilities: [] }
       ]
     },
     {
       id: "ringR", label: "Right Ring", defaultIdx: 0,
       options: [
-        { name: "Loop of Devotion", mech: "24/7 Mind-Affecting Immunity; Evasion; 2-hr full rest; automatic Feather Fall.", charges: 0 },
-        { name: "Unequipped", mech: "No Right Ring equipped.", charges: 0 }
+        { name: "Loop of Devotion", mech: "24/7 Mind-Affecting Immunity; Evasion; 2-hr full rest; automatic Feather Fall.", abilities: [] },
+        { name: "Unequipped", mech: "No Right Ring equipped.", abilities: [] }
       ]
     },
     {
       id: "ringT", label: "Tail Ring", defaultIdx: 0,
       options: [
-        { name: "Loyalty of Cai-She", tailTurns: 4, chaSkill: 3, mech: "1/enc Swift White Raven Tactics; +4 Turns/day (w/ Tongue Ring); +3 Competence Cha/Turn/Exorcism checks; +1 CL Healing + 3 chg/day Swift +2d6–4d6 heal.", charges: 3 },
-        { name: "Unequipped", mech: "No Tail Ring equipped.", charges: 0 }
+        {
+          name: "Loyalty of Cai-She", tailTurns: 4, chaSkill: 3, mech: "+4 Turns/day (w/ Tongue Ring); +3 Competence Cha/Turn/Exorcism checks; +1 CL Healing.",
+          abilities: [
+            { label: "Swift Healing Pool — 2d6 (1), 3d6 (2), 4d6 (3)", count: 3 },
+            { label: "White Raven Tactics (Swift 1/Enc)", count: 1, enc: true }
+          ]
+        },
+        { name: "Unequipped", mech: "No Tail Ring equipped.", abilities: [] }
       ]
     },
     {
       id: "feet", label: "Feet / Boots", defaultIdx: 0,
       options: [
-        { name: "Sandals of the Righteous Path", mech: "Overland travel speed; continuous Pass without Trace; Fatigue/Exhaustion immune; 2/day Swift 10-ft blink.", charges: 2 },
-        { name: "Unequipped", mech: "No Footwear equipped.", charges: 0 }
+        {
+          name: "Sandals of the Righteous Path", mech: "Overland travel speed; continuous Pass without Trace; Fatigue/Exhaustion immune.",
+          abilities: [{ label: "Swift 10-ft Teleport Blink (2/day)", count: 2 }]
+        },
+        { name: "Unequipped", mech: "No Footwear equipped.", abilities: [] }
       ]
     }
   ];
 
   const DEFAULT_HELD = [
-    { name: "+2 Ghost-Touch Spiked Club", mech: "1d12 bludgeoning/piercing, +2 enhancement, strikes incorporeal & ethereal targets normally.", charges: 0 },
-    { name: "Greater Metamagic Rod of Quicken", mech: "3/day: Cast any spell up to 9th level as a Swift Action.", charges: 3 },
-    { name: "Greater Metamagic Rod of Extend", mech: "3/day: Double duration of any spell up to 9th level.", charges: 3 },
-    { name: "Lesser Metamagic Rod of Widen", mech: "3/day: Double burst/emanation radius of spells up to 3rd level (e.g. 80-ft Prayer).", charges: 3 },
-    { name: "Pearls of Power (1st & 2nd Level)", mech: "1/day each: Recall one expended 1st-level and one expended 2nd-level prepared spell.", charges: 2 },
-    { name: "Tongue Ring, Reliquary Holy Symbol & 2x Nightsticks", mech: "Doubles Turn Undead pool + grants +11 base Turn attempts/day.", charges: 0 },
-    { name: "Pre-Scribed Anyspell Spellbook & Rubies", mech: "Contains Wraithstrike, Mirror Image, Glitterdust, Polymorph, Wall of Force, Mass Fly + 1,000 gp Revivify rubies.", charges: 0 }
+    { name: "+2 Ghost-Touch Spiked Club", mech: "1d12 bludgeoning/piercing, +2 enhancement, strikes incorporeal & ethereal targets normally.", abilities: [] },
+    { name: "Greater Metamagic Rod of Quicken", mech: "Cast any spell up to 9th level as a Swift Action.", abilities: [{ label: "Quicken Charges (3/day)", count: 3 }] },
+    { name: "Greater Metamagic Rod of Extend", mech: "Double duration of any spell up to 9th level.", abilities: [{ label: "Extend Charges (3/day)", count: 3 }] },
+    { name: "Lesser Metamagic Rod of Widen", mech: "Double burst/emanation radius of spells up to 3rd level (e.g. 80-ft Prayer).", abilities: [{ label: "Widen Charges (3/day)", count: 3 }] },
+    {
+      name: "Pearls of Power (1st & 2nd Level)", mech: "Recall one expended prepared spell of the matching level.",
+      abilities: [
+        { label: "1st-Level Pearl of Power (1/day)", count: 1 },
+        { label: "2nd-Level Pearl of Power (1/day)", count: 1 }
+      ]
+    },
+    { name: "Tongue Ring, Reliquary Holy Symbol & 2x Nightsticks", mech: "Doubles Turn Undead pool + grants +11 base Turn attempts/day.", abilities: [] },
+    { name: "Pre-Scribed Anyspell Spellbook & Rubies", mech: "Contains Wraithstrike, Mirror Image, Glitterdust, Heroics, Blur, Polymorph, Wall of Force, Mass Fly + 1,000 gp Revivify rubies.", abilities: [] }
   ];
 
   const DEFAULT_FEATS = [
@@ -627,11 +756,13 @@
     "Lvl 9: Divine Metamagic (Persistent)", "Lvl 10 (Exorcist): Extra Turning (+4 Turns)",
     "Lvl 11 (Marshal): Skill Focus (Social)", "Lvl 12: Combat Reflexes"
   ];
-  let state = JSON.parse(localStorage.getItem("che_hud_v3") || "null") || {
+  let state = JSON.parse(localStorage.getItem("che_hud_v5") || "null") || {
     level: 13,
     baseStats: { STR: 19, DEX: 20, CON: 19, INT: 18, WIS: 21, CHA: 28 },
     dawn: false,
     domain: "luck",
+    anyspellChoice: { minor: 0, greater: 0 },
+    activeStance: 0,
     round: 0,
     swiftLeft: 1,
     activeTimers: [],
@@ -645,6 +776,7 @@
     maneuversList: DEFAULT_MANEUVERS,
     deck: ["wrt", "surge", "rev", "sb", "ts"],
     hand: [],
+    itemExpended: {},
     unassignedPts: 0,
     skills: DEFAULT_SKILLS,
     equipped: {
@@ -656,7 +788,7 @@
     feats: DEFAULT_FEATS
   };
 
-  function save() { localStorage.setItem("che_hud_v3", JSON.stringify(state)); }
+  function save() { localStorage.setItem("che_hud_v5", JSON.stringify(state)); }
 
   function calcMod(score) {
     if (score <= 21) return Math.floor((score - 10) / 2);
@@ -687,6 +819,7 @@
     for (let r = 2; r <= rkv; r++) { if (r !== 6) rkvCL++; }
     const baseCL = 10 + rkvCL + epicClr + eq.bonusCL;
     const il = 7 + (rkv - 1) + Math.floor(epicClr / 2);
+    const maxReadied = rkv >= 9 ? 7 : (rkv >= 5 ? 6 : 5);
 
     const preEpicBAB = 9 + Math.min(8, rkv - 1);
     const epicAtk = lvl >= 21 ? Math.floor((lvl - 19) / 2) : 0;
@@ -707,7 +840,7 @@
     const maxTurns = (3 + calcMod(chaScore) + 8 + 3 + 8) * 2 + eq.tailTurns;
 
     return {
-      lvl, rkv, epicClr, classLabel, baseCL, il, preEpicBAB, epicAtk,
+      lvl, rkv, epicClr, classLabel, baseCL, il, maxReadied, preEpicBAB, epicAtk,
       fortBase, refBase, willBase, maxHP, maxTurns, chaScore, conScore, dexScore, eq
     };
   }
@@ -717,41 +850,54 @@
     if (state.turns.length > maxTurns) state.turns.length = maxTurns;
   }
 
+  function formatRounds(rds) {
+    if (rds < 10) return `${rds} rd${rds === 1 ? "" : "s"}`;
+    const mins = Math.floor(rds / 10);
+    const remRds = rds % 10;
+    return remRds > 0 ? `${mins} min ${remRds} rd (${rds} rds)` : `${mins} min (${rds} rds)`;
+  }
+
+  function getReadiedIds() {
+    return state.maneuversList
+      .filter(m => m.defaultReadied && (!m.minLvl || state.level >= m.minLvl))
+      .map(m => m.id);
+  }
+
   function beginCombat() {
     state.round = 1;
     state.swiftLeft = 1;
     state.steely = 0;
-    state.deck = state.maneuversList.map(m => m.id);
+    state.itemExpended = {};
+    state.deck = getReadiedIds();
     state.hand = [];
     drawOneCard();
     drawOneCard();
-    state.itemExpended = {};
     save(); renderAll();
   }
 
-  function nextRound() {
-    if (state.round === 0) { beginCombat(); return; }
-    state.round += 1;
-    state.swiftLeft = 1;
-    state.steely = 0;
-
-    if ((state.round - 1) % 4 === 0) {
-      state.deck = state.maneuversList.map(m => m.id);
-      state.hand = [];
-      drawOneCard();
-      drawOneCard();
-    } else {
-      drawOneCard();
+  function advanceRounds(step) {
+    if (state.round === 0 && step === 1) { beginCombat(); return; }
+    if (step === 1) {
+      state.round += 1;
+      state.swiftLeft = 1;
+      state.steely = 0;
+      if ((state.round - 1) % 4 === 0) {
+        state.deck = getReadiedIds();
+        state.hand = [];
+        drawOneCard();
+        drawOneCard();
+      } else {
+        drawOneCard();
+      }
     }
 
     let expiredNames = [];
     state.activeTimers = state.activeTimers.filter(t => {
-      if (t.durType === "rds") {
-        t.rem -= 1;
-        if (t.rem <= 0) {
-          expiredNames.push(t.name);
-          return false;
-        }
+      if (t.isDawn) return true;
+      t.remRds -= step;
+      if (t.remRds <= 0) {
+        expiredNames.push(t.name + (t.target === "ally" ? " [Ally]" : ""));
+        return false;
       }
       return true;
     });
@@ -766,7 +912,6 @@
     state.swiftLeft = 1;
     state.steely = 0;
     state.hand = [];
-    state.activeTimers = state.activeTimers.filter(t => t.durType !== "rds");
     state.itemExpended = {};
     save(); renderAll();
   }
@@ -780,34 +925,41 @@
     state.swiftLeft += 1;
     save(); renderAll();
   }
+
   function toggleDawn() {
     state.dawn = !state.dawn;
     if (state.dawn) {
       const p = getProgression();
       syncTurnArray(p.maxTurns);
-      const dawnCost = state.level >= 14 ? 56 : 49;
+      let dawnCost = state.level >= 14 ? 56 : 49;
+      if (state.level >= 26) dawnCost -= 7;
+      if (state.level >= 27) dawnCost -= 7;
+      if (state.level >= 29) dawnCost -= 7;
       for (let i = 0; i < dawnCost; i++) state.turns[i] = true;
       const clNow = p.baseCL + 4;
       state.temp = Math.max(state.temp, clNow);
 
-      state.spellsList.forEach((s, idx) => {
-        if (s.dawn && (!s.minLvl || state.level >= s.minLvl)) state.spells[idx + "_0"] = true;
+      state.spellsList.forEach(s => {
+        if (s.dawn && (!s.minLvl || state.level >= s.minLvl)) {
+          state.spells[`${s.name}_0`] = true;
+        }
       });
       if (state.level >= 14) {
-        addOrRefreshTimer({ name: "Aspect of the Deity (Dawn)", target: "self", durType: "mins", rem: 1500, buffKey: "aotd" });
+        addOrRefreshTimer({ name: "Aspect of the Deity (Dawn)", target: "self", remRds: 15000, isDawn: true, buffKey: "aotd", desc: "60-ft Fly (good), +4 CHA, +4 CON, +2 INT, Acid/Cold/Elec Resist 10." });
       }
     } else {
-      state.activeTimers = state.activeTimers.filter(t => t.buffKey !== "aotd");
+      state.activeTimers = state.activeTimers.filter(t => !t.isDawn);
+      state.spellsList.forEach(s => {
+        if (s.dawn) state.spells[`${s.name}_0`] = false;
+      });
     }
     save(); renderAll();
   }
-
   function addOrRefreshTimer(t) {
     state.activeTimers = state.activeTimers.filter(x => !(x.name === t.name && x.target === t.target));
     state.activeTimers.push(t);
   }
   function removeTimer(i) { state.activeTimers.splice(i, 1); save(); renderAll(); }
-
   function adjHP(d) { state.hp = Math.max(-20, state.hp + d); save(); renderCombat(); }
   function adjTemp(d) { state.temp = Math.max(0, state.temp + d); save(); renderCombat(); }
   function adjSteely(d) { state.steely = Math.min(5, state.steely + d); save(); renderCombat(); }
@@ -816,7 +968,11 @@
   function renderCombat() {
     const p = getProgression();
     const eq = p.eq;
-    document.getElementById("top-title").textContent = `CHE • LVL ${p.lvl} (${p.classLabel})`;
+    document.getElementById("top-title").textContent = `CHE • LEVEL ${p.lvl} ▾`;
+    document.getElementById("top-dawn-badge").textContent = state.dawn ? "☀️ Dawn: ON" : "Dawn: OFF";
+    document.getElementById("top-class-detail").textContent = `Cleric ${7 + p.epicClr} / Sacred Exorcist 3 / Marshal 1 / Crusader 1 / RKV ${p.rkv}`;
+    const effCL = state.dawn ? p.baseCL + 4 : p.baseCL;
+    document.getElementById("top-cl-detail").textContent = `CL ${effCL} (Dispel DC ${11 + effCL + 4}) • IL ${p.il} • Base BAB +${p.preEpicBAB + p.epicAtk}`;
 
     const al = document.getElementById("alert-banner");
     if (state.expiredAlert) {
@@ -827,18 +983,14 @@
     }
 
     const dBtn = document.getElementById("dawn-toggle");
-    dBtn.className = "dawn-btn" + (state.dawn ? " active" : "");
-    dBtn.textContent = state.dawn ? "☀️ Dawn Ritual: ON" : "☀️ Dawn Ritual: OFF";
+    if (dBtn) {
+      dBtn.className = "dawn-btn" + (state.dawn ? " active" : "");
+      dBtn.textContent = state.dawn ? "☀️ Dawn: ON" : "☀️ Dawn: OFF";
+    }
 
     document.getElementById("round-lbl").textContent = state.round > 0 ? `Combat Round ${state.round}` : "Out of Combat";
     document.getElementById("swift-lbl").textContent = `Swift Actions Available: ${state.swiftLeft}`;
     document.getElementById("impetus-btn").style.display = p.lvl >= 19 ? "inline-block" : "none";
-
-    document.getElementById("active-timers").innerHTML = state.activeTimers.map((t, i) => {
-      const unit = t.durType === "rds" ? `${t.rem} rd${t.rem === 1 ? "" : "s"}` : `${t.rem} min`;
-      const who = t.target === "ally" ? " [ALLY]" : "";
-      return `<div class="timer-pill ${t.target === 'ally' ? 'ally' : ''}"><span>${t.name}${who} — <strong>${unit}</strong></span><button class="del-btn" onclick="removeTimer(${i})">×</button></div>`;
-    }).join("");
 
     document.getElementById("fh-badge").textContent = state.dawn ? "Fast Healing 1 Active" : "No Fast Healing";
     document.getElementById("fh-badge").style.color = state.dawn ? "var(--emerald)" : "var(--muted)";
@@ -856,9 +1008,7 @@
     const hasPrayer = state.activeTimers.some(t => t.buffKey === "prayer");
 
     let str = state.baseStats.STR + (state.dawn ? 6 : 0) + (hasRM ? 4 : 0);
-    let dex = p.dexScore;
-    let con = p.conScore;
-    let intl = state.baseStats.INT, wis = state.baseStats.WIS, cha = p.chaScore;
+    let dex = p.dexScore, con = p.conScore, intl = state.baseStats.INT, wis = state.baseStats.WIS, cha = p.chaScore;
 
     const stats = [
       { n: "STR", s: str }, { n: "DEX", s: dex }, { n: "CON", s: con },
@@ -895,7 +1045,7 @@
     const touchAC = 10 + maxDexAC + eq.insightAC + acLuck + acDefl + sizeMod;
     const ffAC = state.domain === "fate" ? normAC : (normAC - maxDexAC);
     document.getElementById("ac-val").textContent = `${normAC} / ${touchAC} / ${ffAC}`;
-    document.getElementById("top-sub").textContent = `CL ${state.dawn ? p.baseCL + 4 : p.baseCL} • IL ${p.il} • AC ${normAC} (T${touchAC}/FF${ffAC})`;
+    document.getElementById("top-sub").textContent = `AC ${normAC} (T${touchAC}/FF${ffAC}) • Tap for Class/CL/IL`;
 
     const saveLuck = state.dawn ? 3 : (hasPrayer ? 1 : 0);
     const saveMor = hasConv ? (p.baseCL >= 12 ? 4 : 3) : 0;
@@ -908,15 +1058,106 @@
     const aoos = 1 + calcMod(dex);
     const spd = 30 + (hasLS ? 10 : 0) + eq.majorSpd;
     document.getElementById("misc-val").textContent = `+${init} • ${aoos} AoOs • ${spd} ft`;
+    renderCombatBuffStack(p);
   }
 
+  function renderCombatBuffStack(p) {
+    const eq = p.eq;
+    let html = "";
+
+    state.activeTimers.forEach((t, i) => {
+      if (t.isDawn) return;
+      const who = t.target === "ally" ? " [ALLY]" : "";
+      html += `
+        <div class="buff-bar ${t.target === 'ally' ? 'ally' : ''}">
+          <div class="buff-bar-head" onclick="toggleDrill('cb-tm-${i}')">
+            <span>✨ ${t.name}${who} <span style="font-size:10px;color:var(--muted);">▾</span></span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="font-size:11px;color:var(--emerald);">${formatRounds(t.remRds)}</span>
+              <button class="del-btn" onclick="event.stopPropagation();removeTimer(${i})">×</button>
+            </div>
+          </div>
+          <div class="drill-box" id="cb-tm-${i}">${t.desc || "Active spell effect."}</div>
+        </div>`;
+    });
+
+    if (state.dawn) {
+      let dawnRows = [
+        ["Divine Power (4th)", "+6 Enhancement STR, Full BAB, +1 Temp HP/CL"],
+        ["Divine Favor (1st)", "+3 Luck bonus on weapon attack & damage rolls"],
+        ["Recitation (4th)", "+3 Luck bonus to AC, attack rolls & saving throws (60 ft)"],
+        ["Righteous Wrath (5th)", "+1 extra attack at full BAB, +3 Morale melee atk/dmg (30 ft)"],
+        ["Blessing of Righteous (4th)", "+1d6 Holy damage & Good-aligned weapons (40 ft)"],
+        ["Mass Lesser Vigor (3rd)", "Fast Healing 1 (up to 5 allies within 20 ft)"],
+        ["Surge of Fortune (5th)", "+2 Luck attacks/saves/skills; Immed discharge for Nat 20"]
+      ];
+      if (p.lvl >= 14) dawnRows.push(["Aspect of the Deity (6th)", "60-ft Fly (good), +4 CHA, +4 CON, +2 INT, Resist 10 Acid/Cold/Elec"]);
+      const rowsHtml = dawnRows.map(r => `<div class="dawn-row"><strong style="color:var(--gold);">${r[0]}</strong><span style="text-align:right;">${r[1]}</span></div>`).join("");
+      html += `
+        <div class="buff-bar dawn">
+          <div class="buff-bar-head" onclick="toggleDrill('cb-dawn-drill')">
+            <span>☀️ Dawn Ritual Suite (${dawnRows.length} Persisted Spells)</span>
+            <span style="font-size:11px;color:var(--gold);">25 Hrs ▾</span>
+          </div>
+          <div class="drill-box" id="cb-dawn-drill">${rowsHtml}</div>
+        </div>`;
+    }
+
+    const auras = [
+      { title: "Minor Aura: Motivate Dexterity (120 ft)", sub: `+${calcMod(p.chaScore)} Init/DEX Skills`, desc: `Grants a +${calcMod(p.chaScore)} Circumstance bonus (equal to Che's CHA modifier) on Initiative checks and all DEX-based ability and skill checks for Che and all allies within 120 ft.` }
+    ];
+    const head = SLOT_DEFS.find(s => s.id === "head").options[state.equipped.head ?? 0];
+    if (head && head.bicorne) {
+      auras.push({ title: "Aura: Cai-She's Authority (100 ft)", sub: "+2 Morale Ranged/Saves/Skills", desc: "Grants a +2 Morale bonus on ranged attack rolls, saving throws, and skill checks to Che and all allies within 100 ft." });
+    }
+    if (eq.majorAtk) {
+      auras.push({ title: "Major Aura: War Standard — Motivate Attack (120 ft)", sub: `+${eq.majorAtk} Melee Atk + 30-ft FoM`, desc: `120 ft: +${eq.majorAtk} Circumstance bonus on all melee attack rolls. 30 ft: continuous Freedom of Movement and immunity to Fear and Mind-Control effects.` });
+    }
+    if (eq.majorSpd) {
+      auras.push({ title: "Major Aura: War Standard — Motivate Urgency (120 ft)", sub: `+${eq.majorSpd} ft Speed + 30-ft FoM`, desc: `120 ft: +${eq.majorSpd} ft Circumstance bonus to land speed. 30 ft: continuous Freedom of Movement and immunity to Fear and Mind-Control effects.` });
+    }
+    auras.forEach((au, idx) => {
+      html += `
+        <div class="buff-bar aura">
+          <div class="buff-bar-head" onclick="toggleDrill('cb-au-${idx}')">
+            <span>🔮 ${au.title}</span>
+            <span style="font-size:11px;color:#e9d5ff;">${au.sub} ▾</span>
+          </div>
+          <div class="drill-box" id="cb-au-${idx}">${au.desc}</div>
+        </div>`;
+    });
+
+    let gearLines = [];
+    if (eq.armorAC) gearLines.push(`+5 Mithral Breastplate: +${eq.armorAC} Armor AC`);
+    if (eq.natAC) gearLines.push(`Ritual Beads: +${eq.natAC} Natural Armor, gas/underwater immune`);
+    if (eq.insightAC) gearLines.push(`Whisper of Divine: +${eq.insightAC} Insight AC, +1 Caster Level`);
+    if (eq.resSave) gearLines.push(`Embrace of Cai-She: +${eq.resSave} Resistance Saves, +5 Concentration`);
+    if (eq.compAll) gearLines.push(`Pale Green Prism: +1 Competence attacks, saves, skills & checks`);
+    if (eq.cha) gearLines.push(`Bodiless Soul: +${eq.cha} CHA, 20% permanent concealment`);
+    if (eq.dex) gearLines.push(`Touch of Divine: +${eq.dex} DEX, ghost-touch +1d6 vs incorporeal`);
+    gearLines.push("Loop of Devotion: 24/7 Mind-Affecting Immunity, Evasion, Feather Fall");
+    gearLines.push("Loop of Intangible: Auto-counters Gr. Dispel Magic, +4 CL vs dispels");
+    html += `
+      <div class="buff-bar gear">
+        <div class="buff-bar-head" onclick="toggleDrill('cb-gear-drill')">
+          <span>🛡️ Active Equipped Gear Bonuses</span>
+          <span style="font-size:11px;color:#bfdbfe;">Details ▾</span>
+        </div>
+        <div class="drill-box" id="cb-gear-drill">${gearLines.map(g => `• ${g}`).join("<br>")}</div>
+      </div>`;
+
+    document.getElementById("combat-buff-stack").innerHTML = html;
+  }
   function renderTurns() {
     const p = getProgression();
     syncTurnArray(p.maxTurns);
     const spentCount = state.turns.filter(Boolean).length;
     document.getElementById("turns-max").textContent = p.maxTurns;
     document.getElementById("turns-left").textContent = p.maxTurns - spentCount;
-    const dawnLockCount = state.level >= 14 ? 56 : 49;
+    let dawnLockCount = state.level >= 14 ? 56 : 49;
+    if (state.level >= 26) dawnLockCount -= 7;
+    if (state.level >= 27) dawnLockCount -= 7;
+    if (state.level >= 29) dawnLockCount -= 7;
     document.getElementById("turn-grid").innerHTML = state.turns.map((sp, i) => {
       const cls = sp ? (i < dawnLockCount && state.dawn ? "t-box dawn-locked" : "t-box spent") : "t-box";
       return `<div class="${cls}" onclick="toggleTurn(${i})">${i+1}</div>`;
@@ -924,11 +1165,7 @@
   }
   function toggleTurn(i) { state.turns[i] = !state.turns[i]; save(); renderTurns(); }
   function resetTurns() { state.turns.fill(false); state.dawn = false; save(); renderAll(); }
-
-  function setDomain(dom) {
-    state.domain = dom;
-    save(); renderAll();
-  }
+  function setDomain(dom) { state.domain = dom; save(); renderAll(); }
 
   function getEffectiveSpell(s) {
     if (!s.anyspellKey) return s;
@@ -942,13 +1179,29 @@
     state.anyspellChoice[key] = parseInt(val, 10);
     save(); renderSpells();
   }
-function toggleDrill(id) {
-  const el = document.getElementById(id);
-  if (el) el.classList.toggle("open");
-}
 
+  function getSpellLevelHeader(lvlNum, p) {
+    const baseClrLvl = 7 + Math.min(3, Math.max(0, p.rkv - 1)) + Math.max(0, p.rkv - 6) + p.epicClr;
+    const headers = {
+      0: "0th-Level Orisons & DoMT Cantrips (DC 16) • 6 Orisons + 3 DoMT",
+      1: `1st-Level Spells (DC 17) • ${baseClrLvl >= 14 ? 7 : 6} + 1 Domain`,
+      2: `2nd-Level Spells (DC 18) • ${baseClrLvl >= 15 ? 7 : 6} + 1 Domain`,
+      3: `3rd-Level Spells (DC 19) • ${baseClrLvl >= 16 ? 6 : 5} + 1 Domain`,
+      4: `4th-Level Spells (DC 20) • ${baseClrLvl >= 17 ? 6 : 5} + 1 Domain`,
+      5: `5th-Level Spells (DC 21) • ${baseClrLvl >= 18 ? 5 : 4} + 1 Domain`,
+      6: `6th-Level Spells (DC 22) • ${baseClrLvl >= 19 ? 4 : 3} + 1 Domain`,
+      7: `7th-Level Spells (DC 23) • ${baseClrLvl >= 20 ? 3 : 2} + 1 Domain`,
+      8: `8th-Level Spells (DC 24) • ${baseClrLvl >= 20 ? 3 : 2} + 1 Domain`,
+      9: `9th-Level Spells (DC 25) • ${baseClrLvl >= 20 ? 3 : 2} + 1 Domain`,
+      10: "10th-Level Epic Slot • 1 Slot/Day (Improved Spell Capacity)",
+      11: "11th-Level Epic Slot • 1 Slot/Day (Improved Spell Capacity)",
+      12: "12th-Level Epic Slot • 1 Slot/Day (Improved Spell Capacity)"
+    };
+    return headers[lvlNum] || `${lvlNum}th-Level Spells`;
+  }
 
   function renderSpells() {
+    const p = getProgression();
     ["luck", "spell", "fate"].forEach(d => {
       document.getElementById("dom-" + d).className = "dom-btn" + (state.domain === d ? " active" : "");
     });
@@ -956,44 +1209,68 @@ function toggleDrill(id) {
     document.getElementById("dom-power-lbl").textContent = domObj.power;
 
     const combined = [...state.spellsList, ...domObj.spells];
-    document.getElementById("spell-list").innerHTML = combined.map((raw, idx) => {
-      if (raw.minLvl && state.level < raw.minLvl) return "";
-      const s = getEffectiveSpell(raw);
-      const isCustomIdx = idx < state.spellsList.length;
-      let boxes = "";
-      for (let b = 0; b < s.slots; b++) {
-        const key = `${raw.name}_${b}`;
-        boxes += `<div class="s-box ${state.spells[key] ? 'used' : ''}" onclick="onSlotTap(${idx}, '${key}')"></div>`;
-      }
-      const delBtn = isCustomIdx ? `<button class="del-btn" onclick="delSpell(${idx})">×</button>` : "";
-      const selector = raw.anyspellKey
-        ? `<select class="form-select" style="margin-top:5px;padding:4px 6px;font-size:11.5px;" onclick="event.stopPropagation()" onchange="setAnyspellChoice('${raw.anyspellKey}', this.value)">
-            ${raw.choices.map((c, ci) => `<option value="${ci}" ${(state.anyspellChoice?.[raw.anyspellKey] || 0) === ci ? 'selected' : ''}>Prepared: ${c.label}</option>`).join("")}
-           </select>`
-        : "";
+    let groups = {};
+    combined.forEach((raw, idx) => {
+      if (raw.minLvl && p.lvl < raw.minLvl) return;
+      const ln = raw.lvlNum ?? 1;
+      if (!groups[ln]) groups[ln] = [];
+      groups[ln].push({ raw, idx });
+    });
+
+    const sortedLvls = Object.keys(groups).map(Number).sort((a, b) => a - b);
+    document.getElementById("spell-groups-container").innerHTML = sortedLvls.map(ln => {
+      const rowsHtml = groups[ln].map(({ raw, idx }) => {
+        const s = getEffectiveSpell(raw);
+        const isCustomIdx = idx < state.spellsList.length;
+        let boxes = "";
+        if (s.slots === 0) {
+          boxes = `<span style="font-size:10.5px;font-weight:800;color:var(--emerald);padding:3px 6px;border:1px solid var(--emerald);border-radius:5px;">AT-WILL</span>`;
+        } else {
+          for (let b = 0; b < s.slots; b++) {
+            const key = `${raw.name}_${b}`;
+            boxes += `<div class="s-box ${state.spells[key] ? 'used' : ''}" onclick="onSlotTap(${idx}, '${key}')"></div>`;
+          }
+        }
+        const delBtn = isCustomIdx ? `<button class="del-btn" onclick="delSpell(${idx})">×</button>` : "";
+        const selector = raw.anyspellKey
+          ? `<select class="form-select" style="margin-top:5px;padding:4px 6px;font-size:11.5px;" onclick="event.stopPropagation()" onchange="setAnyspellChoice('${raw.anyspellKey}', this.value)">
+              ${raw.choices.map((c, ci) => `<option value="${ci}" ${(state.anyspellChoice?.[raw.anyspellKey] || 0) === ci ? 'selected' : ''}>Prepared: ${c.label}</option>`).join("")}
+             </select>`
+          : "";
+        return `
+          <div class="spell-item">
+            <div class="spell-row">
+              <div class="spell-info" onclick="toggleDrill('sp-drill-${idx}')">
+                <div class="spell-name">${s.displayName || s.name} <span style="font-size:10px;color:var(--muted);">▾</span></div>
+                <div class="spell-tag">${s.tag || ""}</div>
+                ${selector}
+              </div>
+              <div class="slot-boxes">${boxes}${delBtn}</div>
+            </div>
+            <div class="cast-prompt" id="sp-prompt-${idx}">
+              <span style="font-size:11px;font-weight:700;">Cast target:</span>
+              <div style="display:flex;gap:5px;">
+                <button class="action-btn em" onclick="confirmCast(${idx}, 'self')">Cast on Che</button>
+                <button class="action-btn sec" onclick="confirmCast(${idx}, 'ally')">Cast on Ally</button>
+              </div>
+            </div>
+            <div class="drill-box" id="sp-drill-${idx}">
+              <div class="drill-meta">${s.meta || "Standard • Touch/Personal"}</div>
+              ${s.desc || "Custom spell entry."}
+            </div>
+          </div>`;
+      }).join("");
+
       return `
-        <div class="spell-item">
-          <div class="spell-row">
-            <div class="spell-info" onclick="toggleDrill('sp-drill-${idx}')">
-              <div class="spell-name">${s.displayName || s.name}<span style="font-size:10px;color:var(--muted);">▾</span></div>
-              <div class="spell-tag">${s.lvl}</div>
-              ${selector}
-            </div>
-            <div class="slot-boxes">${boxes}${delBtn}</div>
-          </div>
-          <div class="cast-prompt" id="sp-prompt-${idx}">
-            <span style="font-size:11px;font-weight:700;">Cast target:</span>
-            <div style="display:flex;gap:5px;">
-              <button class="action-btn em" onclick="confirmCast(${idx}, 'self')">Cast on Che</button>
-              <button class="action-btn sec" onclick="confirmCast(${idx}, 'ally')">Cast on Ally</button>
-            </div>
-          </div>
-          <div class="drill-box" id="sp-drill-${idx}">
-            <div class="drill-meta">${s.meta || "Standard • Touch/Personal"}</div>
-            ${s.desc || "Custom spell entry."}
-          </div>
+        <div class="panel">
+          <div class="panel-header"><span>${getSpellLevelHeader(ln, p)}</span></div>
+          ${rowsHtml}
         </div>`;
     }).join("");
+  }
+  function toggleDrill(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("open");
   }
 
   function onSlotTap(idx, key) {
@@ -1024,24 +1301,26 @@ function toggleDrill(id) {
     save(); renderAll();
   }
 
-
   function activateSpellTimer(s, target) {
-    if (!s.durType) return;
+    if (!s.durRds && !s.durPerCL) return;
     const p = getProgression();
     const cl = state.dawn ? p.baseCL + 4 : p.baseCL;
-    const rem = s.durPerCL ? s.durPerCL * cl : (s.durVal || 1);
+    const remRds = s.durPerCL ? s.durPerCL * cl : s.durRds;
     if (s.buffKey === "ws" && state.swiftLeft > 0) state.swiftLeft -= 1;
-    addOrRefreshTimer({ name: s.name, target, durType: s.durType, rem, buffKey: s.buffKey || "" });
+    addOrRefreshTimer({
+      name: s.name, target, remRds, buffKey: s.buffKey || "",
+      desc: `${s.meta ? s.meta + " — " : ""}${s.desc || ""}`
+    });
   }
 
   function resetSpells() { state.spells = {}; save(); renderSpells(); }
   function addSpell() {
     const name = document.getElementById("new-sp-name").value.trim();
     if (!name) return;
-    const lvl = document.getElementById("new-sp-lvl").value;
+    const lvlNum = parseInt(document.getElementById("new-sp-lvl").value, 10) || 1;
     const slots = parseInt(document.getElementById("new-sp-slots").value, 10) || 1;
     const dawn = document.getElementById("new-sp-dawn").checked;
-    state.spellsList.push({ lvl, name, slots, dawn, meta: "Custom Spell", desc: "Added via HUD." });
+    state.spellsList.push({ lvlNum, tag: `Custom Lvl ${lvlNum}`, name, slots, dawn, meta: "Custom Spell", desc: "Added via HUD." });
     document.getElementById("new-sp-name").value = "";
     save(); renderSpells();
   }
@@ -1065,7 +1344,7 @@ function toggleDrill(id) {
     state.hand.push({ id, expended: false });
   }
 
-    function getActiveItemManeuvers() {
+  function getActiveItemManeuvers() {
     let list = [];
     const tail = SLOT_DEFS.find(s => s.id === "ringT").options[state.equipped.ringT ?? 0];
     const head = SLOT_DEFS.find(s => s.id === "head").options[state.equipped.head ?? 0];
@@ -1086,7 +1365,7 @@ function toggleDrill(id) {
     return list;
   }
 
-  function renderDeck() {
+   function renderDeck() {
     const p = getProgression();
     document.getElementById("deck-count").textContent = state.deck.length;
     document.getElementById("hand-list").innerHTML = state.hand.length
@@ -1103,7 +1382,7 @@ function toggleDrill(id) {
                 <span onclick="toggleDrill('man-drill-${i}')" style="cursor:pointer;flex:1;">${m.name}</span>
                 ${btnHtml}
               </div>
-              <div class="hc-sub" onclick="toggleDrill('man-drill-${i}')" style="cursor:pointer;">${m.type} • Tap for rules</div>
+              <div class="hc-sub" onclick="toggleDrill('man-drill-${i}')" style="cursor:pointer;">${m.type} • Tap for rules ▾</div>
               <div class="drill-box" id="man-drill-${i}">
                 <div class="drill-meta">${m.meta || m.type}</div>
                 ${desc}
@@ -1125,13 +1404,71 @@ function toggleDrill(id) {
             <span onclick="toggleDrill('iman-drill-${idx}')" style="cursor:pointer;flex:1;">${m.name}</span>
             ${btnHtml}
           </div>
-          <div class="hc-sub" onclick="toggleDrill('iman-drill-${idx}')" style="cursor:pointer;">${m.type} • Tap for rules</div>
+          <div class="hc-sub" onclick="toggleDrill('iman-drill-${idx}')" style="cursor:pointer;">${m.type} • Tap for rules ▾</div>
           <div class="drill-box" id="iman-drill-${idx}">
             <div class="drill-meta">${m.meta}</div>
             ${m.desc}
           </div>
         </div>`;
     }).join("");
+
+    const availStances = STANCE_DEFS.filter(st => !st.minLvl || p.lvl >= st.minLvl);
+    const stIdx = Math.min(state.activeStance || 0, availStances.length - 1);
+    const curSt = availStances[stIdx];
+    const stOpts = availStances.map((st, idx) => `<option value="${idx}" ${idx === stIdx ? 'selected' : ''}>${st.name}</option>`).join("");
+    document.getElementById("stance-card-box").innerHTML = `
+      <div class="hand-card stance">
+        <div class="hc-top" onclick="toggleDrill('stance-drill')" style="cursor:pointer;">
+          <span>Stance: ${curSt.name}</span>
+          <span style="font-size:11px;color:#d1fae5;">Swap / Rules ▾</span>
+        </div>
+        <div class="hc-sub">${curSt.tag}</div>
+        <div class="drill-box" id="stance-drill">
+          <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;">Active Martial Stance (Swift Action to Switch):</label>
+          <select class="form-select" style="margin-bottom:6px;" onchange="setStance(this.value)">${stOpts}</select>
+          <div class="drill-meta">${curSt.meta}</div>
+          <div>${curSt.desc}</div>
+        </div>
+      </div>`;
+
+    const availMans = state.maneuversList.filter(m => !m.minLvl || p.lvl >= m.minLvl);
+    const readiedIds = getReadiedIds();
+    document.getElementById("readied-count").textContent = readiedIds.length;
+    document.getElementById("readied-max").textContent = p.maxReadied;
+    document.getElementById("known-maneuver-list").innerHTML = availMans.map(m => {
+      const mIdx = state.maneuversList.findIndex(x => x.id === m.id);
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;flex:1;">
+            <input type="checkbox" ${m.defaultReadied ? "checked" : ""} onchange="toggleReadiedManeuver(${mIdx})">
+            <span><strong>${m.name}</strong> <span style="color:var(--muted);">(${m.type})</span></span>
+          </label>
+        </div>`;
+    }).join("");
+  }
+
+  function setStance(idx) { state.activeStance = parseInt(idx, 10); save(); renderDeck(); }
+  function toggleReadiedManeuver(mIdx) {
+    const p = getProgression();
+    const cur = state.maneuversList[mIdx].defaultReadied;
+    if (!cur && getReadiedIds().length >= p.maxReadied) {
+      alert(`Max Readied maneuvers at Level ${p.lvl} is ${p.maxReadied}. Uncheck one first!`);
+      renderDeck();
+      return;
+    }
+    state.maneuversList[mIdx].defaultReadied = !cur;
+    save(); renderDeck();
+  }
+  function addCustomManeuver() {
+    const name = document.getElementById("new-man-name").value.trim();
+    if (!name) return;
+    const type = document.getElementById("new-man-type").value.trim() || "Std Strike";
+    const desc = document.getElementById("new-man-desc").value.trim() || "Custom maneuver.";
+    state.maneuversList.push({ id: "cm_" + Date.now(), name, type, defaultReadied: false, meta: type, desc });
+    document.getElementById("new-man-name").value = "";
+    document.getElementById("new-man-type").value = "";
+    document.getElementById("new-man-desc").value = "";
+    save(); renderDeck();
   }
 
   function useManeuver(kind, ref) {
@@ -1163,7 +1500,6 @@ function toggleDrill(id) {
     if (state.swiftLeft > 0) state.swiftLeft -= 1;
     save(); renderAll();
   }
-
   function renderSkills() {
     const p = getProgression();
     const eq = p.eq;
@@ -1223,19 +1559,24 @@ function toggleDrill(id) {
     save(); renderSkills();
   }
 
+  function renderAbilityRows(prefix, abilities) {
+    if (!abilities || !abilities.length) return "";
+    return abilities.map((ab, ai) => {
+      let dots = "";
+      for (let c = 0; c < ab.count; c++) {
+        const k = `${prefix}_${ai}_${c}`;
+        dots += `<div class="c-dot ${state.charges[k] ? 'used' : ''}" onclick="toggleCharge('${k}')"></div>`;
+      }
+      return `<div class="ability-row"><span class="ability-lbl">${ab.label}</span><div class="charge-dots">${dots}</div></div>`;
+    }).join("");
+  }
+
   function renderGear() {
     document.getElementById("slot-list").innerHTML = SLOT_DEFS.map(s => {
       const curIdx = state.equipped[s.id] ?? s.defaultIdx;
       const item = s.options[curIdx] || s.options[0];
       const isOff = item.name === "Unequipped";
-      let dots = "";
-      if (item.charges > 0) {
-        for (let c = 0; c < item.charges; c++) {
-          const k = `slot_${s.id}_${curIdx}_${c}`;
-          dots += `<div class="c-dot ${state.charges[k] ? 'used' : ''}" onclick="toggleCharge('${k}')"></div>`;
-        }
-        dots = `<div class="charge-dots"><span style="font-size:10px;color:var(--muted);">Uses:</span>${dots}</div>`;
-      }
+      const abHtml = renderAbilityRows(`slot_${s.id}_${curIdx}`, item.abilities);
       const opts = s.options.map((o, oi) => `<option value="${oi}" ${oi === curIdx ? 'selected' : ''}>${o.name}</option>`).join("");
       return `
         <div class="slot-card ${item.unattuned ? 'unattuned' : ''}">
@@ -1247,7 +1588,7 @@ function toggleDrill(id) {
             <span style="font-size:11px;color:var(--muted);">Swap ▾</span>
           </div>
           <div class="slot-mech">${item.mech}</div>
-          ${dots}
+          ${abHtml}
           <div class="drill-box" id="slot-dd-${s.id}">
             <label style="font-size:10px;color:var(--muted);display:block;margin-bottom:3px;">Select Item / Attunement State:</label>
             <select class="form-select" onchange="equipSlot('${s.id}', this.value)">${opts}</select>
@@ -1255,14 +1596,7 @@ function toggleDrill(id) {
         </div>`;
     }).join("");
     document.getElementById("held-list").innerHTML = state.heldList.map((h, i) => {
-      let dots = "";
-      if (h.charges > 0) {
-        for (let c = 0; c < h.charges; c++) {
-          const k = `held_${i}_${c}`;
-          dots += `<div class="c-dot ${state.charges[k] ? 'used' : ''}" onclick="toggleCharge('${k}')"></div>`;
-        }
-        dots = `<div class="charge-dots"><span style="font-size:10px;color:var(--muted);">Daily Uses:</span>${dots}</div>`;
-      }
+      const abHtml = renderAbilityRows(`held_${i}`, h.abilities);
       return `
         <div class="slot-card">
           <div class="slot-top">
@@ -1270,7 +1604,7 @@ function toggleDrill(id) {
             <button class="del-btn" onclick="delHeld(${i})">×</button>
           </div>
           <div class="slot-mech">${h.mech}</div>
-          ${dots}
+          ${abHtml}
         </div>`;
     }).join("");
   }
@@ -1281,9 +1615,10 @@ function toggleDrill(id) {
   function addHeld() {
     const name = document.getElementById("new-held-name").value.trim();
     if (!name) return;
-    const charges = parseInt(document.getElementById("new-held-charges").value, 10) || 0;
+    const count = parseInt(document.getElementById("new-held-charges").value, 10) || 0;
     const mech = document.getElementById("new-held-mech").value.trim() || "Carried item.";
-    state.heldList.push({ name, mech, charges });
+    const abilities = count > 0 ? [{ label: `Daily Charges (${count}/day)`, count }] : [];
+    state.heldList.push({ name, mech, abilities });
     document.getElementById("new-held-name").value = "";
     document.getElementById("new-held-mech").value = "";
     save(); renderGear();
@@ -1295,7 +1630,6 @@ function toggleDrill(id) {
     const newLvl = Math.max(13, Math.min(30, oldLvl + delta));
     if (newLvl === oldLvl) return;
     const oldP = getProgression();
-
     if (delta > 0) {
       for (let l = oldLvl + 1; l <= newLvl; l++) {
         if (l % 4 === 0) state.baseStats.CHA += 1;
@@ -1317,23 +1651,29 @@ function toggleDrill(id) {
     const p = getProgression();
     document.getElementById("lvl-display").textContent = `Level ${p.lvl} (${p.classLabel})`;
     document.getElementById("lvl-sub").textContent = `BAB +${p.preEpicBAB + p.epicAtk} • Base CL ${p.baseCL} • IL ${p.il} • Max HP ${p.maxHP}`;
-
     const milestones = [
       { lvl: 14, txt: "Lvl 14 (RKV 2): Divine Recovery (1 Turn = Swift reload maneuver) + 6th-Lvl Spells" },
+      { lvl: 15, txt: "Lvl 15 (RKV 3): Feat — Quicken Spell + Maneuver: Shadow Stride (Move 50-ft teleport)" },
       { lvl: 16, txt: "Lvl 16 (RKV 4): +1 CHA Bump (Auto-Applied) + 7th-Lvl Cleric Spells" },
+      { lvl: 17, txt: "Lvl 17 (RKV 5): Maneuver: Rallying Strike (+3d6 dmg + 30-ft AoE 3d6+IL heal)" },
+      { lvl: 18, txt: "Lvl 18 (RKV 6): Feat — Divine Spell Power (1 Turn = +4 Caster Level)" },
       { lvl: 19, txt: "Lvl 19 (RKV 7): Divine Impetus (1 Turn = Free extra Swift Action) + 8th-Lvl Spells" },
-      { lvl: 20, txt: "Lvl 20 (RKV 8): +1 CHA Bump (Auto-Applied) + 7th-Lvl Maneuver Known" },
-      { lvl: 22, txt: "Lvl 22 (RKV 10): RKV Capstone + 9th-Lvl Cleric Spells (Miracle, Mass Heal)" },
-      { lvl: 23, txt: "Lvl 23–30 (Cleric 8–15): Epic Attack/Save progression + +1 CHA at Lvl 24 & 28" }
+      { lvl: 20, txt: "Lvl 20 (RKV 8): +1 CHA Bump + Maneuver: Shadow Blink (Swift 50-ft teleport)" },
+      { lvl: 21, txt: "Lvl 21 (RKV 9): Epic Feat — Divine Metamagic (Quicken Spell) (5 Turns)" },
+      { lvl: 22, txt: "Lvl 22 (RKV 10): Shadow Pounce (Full Atk on teleport) + Immortal Fortitude + 9th-Lvl Spells" },
+      { lvl: 24, txt: "Lvl 24 (Clr 9): +1 CHA Bump + Epic Feat — Multispell (2 Quickened spells/rd)" },
+      { lvl: 26, txt: "Lvl 26 (Clr 11): Improved Spell Capacity (10th Slot — Saves 7 Dawn Turns)" },
+      { lvl: 27, txt: "Lvl 27 (Clr 12): Improved Spell Capacity (11th Slot — Saves 7 Dawn Turns)" },
+      { lvl: 28, txt: "Lvl 28 (Clr 13): +1 CHA Bump (Auto-Applied)" },
+      { lvl: 29, txt: "Lvl 29 (Clr 14): Improved Spell Capacity (12th Slot — Saves 7 Dawn Turns)" },
+      { lvl: 30, txt: "Lvl 30 (Clr 15): Epic Feat — Multispell 2nd Stack (3 Quickened spells/rd)" }
     ];
     document.getElementById("milestone-list").innerHTML = milestones.map(m =>
       `<div class="milestone-pill ${p.lvl >= m.lvl ? '' : 'locked'}">${p.lvl >= m.lvl ? '✅' : '🔒'} ${m.txt}</div>`
     ).join("");
-
     document.getElementById("base-stat-inputs").innerHTML = Object.keys(state.baseStats).map(k =>
       `<div class="edit-field"><label>${k} (Base)</label><input type="number" value="${state.baseStats[k]}" onchange="updBaseStat('${k}',this.value)"></div>`
     ).join("");
-
     document.getElementById("feat-list").innerHTML = state.feats.map((f, i) =>
       `<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border);"><span>${f}</span><button class="del-btn" onclick="delFeat(${i})">×</button></div>`
     ).join("");
@@ -1361,7 +1701,7 @@ function toggleDrill(id) {
   }
   function hardReset() {
     if (!confirm("Reset Che back to Level 13 defaults?")) return;
-    localStorage.removeItem("che_hud_v3");
+    localStorage.removeItem("che_hud_v5");
     location.reload();
   }
 
