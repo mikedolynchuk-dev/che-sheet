@@ -1335,20 +1335,32 @@
     } catch (e) { return null; }
   }
 
+    let isPushing = false;
+
   async function fbPut(path, data) {
+    isPushing = true;
     try {
-      await fetch(`${FIREBASE_DB}/campaigns/${roomCode}/${path}.json`, {
+      const res = await fetch(`${FIREBASE_DB}/campaigns/${roomCode}/${path}.json`, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
       });
-    } catch (e) {}
+      if (!res.ok) document.getElementById("lobby-status").textContent = `⚠️ Firebase Write Error (${res.status}) — Check Rules`;
+    } catch (e) {
+      document.getElementById("lobby-status").textContent = `⚠️ Network Error: ${e.message}`;
+    } finally {
+      setTimeout(() => { isPushing = false; }, 600);
+    }
   }
 
   async function fbPatch(path, data) {
+    isPushing = true;
     try {
-      await fetch(`${FIREBASE_DB}/campaigns/${roomCode}/${path}.json`, {
+      const res = await fetch(`${FIREBASE_DB}/campaigns/${roomCode}/${path}.json`, {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
       });
-    } catch (e) {}
+      if (!res.ok) document.getElementById("lobby-status").textContent = `⚠️ Firebase Patch Error (${res.status}) — Check Rules`;
+    } catch (e) {} finally {
+      setTimeout(() => { isPushing = false; }, 600);
+    }
   }
 
   function logAudit(msg) {
@@ -1359,24 +1371,25 @@
   }
 
   async function syncPull() {
+    if (isPushing) return;
     const data = await fbGet("");
     const stEl = document.getElementById("lobby-status");
     if (!data) {
-      if (stEl) stEl.textContent = `Connected to Room: ${roomCode} (Ready)`;
+      await fbPut("", campaign);
+      if (stEl) stEl.textContent = `🟢 Room ${roomCode} Created & Live!`;
       return;
     }
     if (data.world) campaign.world = { ...campaign.world, ...data.world };
-    campaign.combatants = Array.isArray(data.combatants) ? data.combatants : [];
-    campaign.partyBuffs = Array.isArray(data.partyBuffs) ? data.partyBuffs : [];
+    campaign.combatants = Array.isArray(data.combatants) ? data.combatants : (data.combatants ? Object.values(data.combatants) : []);
+    campaign.partyBuffs = Array.isArray(data.partyBuffs) ? data.partyBuffs : (data.partyBuffs ? Object.values(data.partyBuffs) : []);
     campaign.roster = data.roster || {};
-    if (Array.isArray(data.savedEncounters)) campaign.savedEncounters = data.savedEncounters;
-    if (Array.isArray(data.dmScreen)) campaign.dmScreen = data.dmScreen;
-    if (Array.isArray(data.audit)) campaign.audit = data.audit;
+    if (data.savedEncounters) campaign.savedEncounters = Array.isArray(data.savedEncounters) ? data.savedEncounters : Object.values(data.savedEncounters);
+    if (data.dmScreen) campaign.dmScreen = Array.isArray(data.dmScreen) ? data.dmScreen : Object.values(data.dmScreen);
+    if (data.audit) campaign.audit = Array.isArray(data.audit) ? data.audit : Object.values(data.audit);
 
     if (stEl) stEl.textContent = `🟢 Live Connected: Room ${roomCode}`;
     renderLobbyRoster();
 
-    // React to DM round/time/rest pulses
     if (lastRoundPulse !== -1 && campaign.world.roundPulse !== lastRoundPulse) {
       const diff = Math.max(1, campaign.world.roundPulse - lastRoundPulse);
       if (currentRole === "che") advanceRounds(diff, true);
@@ -1392,10 +1405,9 @@
 
     if (currentRole === "dm") renderDMAll();
     if (currentRole === "che") { renderCombat(); renderCheInitBox(); }
-    if (currentRole === "plr" && currentPlrId && campaign.roster[currentPlrId]) {
-      renderPlayerAll();
-    }
+    if (currentRole === "plr" && currentPlrId && campaign.roster[currentPlrId]) renderPlayerAll();
   }
+
 
   function connectRoom() {
     const val = document.getElementById("room-code-input").value.trim().toUpperCase();
